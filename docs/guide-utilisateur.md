@@ -25,15 +25,6 @@ Exemple de requête arXiv : `abs:"synthetic data" AND abs:privacy`
 - **Alertes** : indiquez les termes à surveiller. Vous êtes prévenu des publications de moins de
   30 jours trouvées à chaque collecte, avec un e-mail si vous le demandez.
 
-## Démonstration en 5 minutes
-
-1. `information` : montrer les sources, lancer une collecte.
-2. `specialiste` : ouvrir un article, montrer les mots-clés trouvés, écrire un avis et valider.
-3. `specialiste` : page Analyse, puis créer un bulletin et l'envoyer.
-4. `decideur` : bulletin en PDF, alertes. Montrer que les articles non validés sont invisibles.
-
-Sans internet, la collecte affiche une erreur par source ; tout le reste fonctionne.
-
 ## Grille de test utilisateur
 
 À faire remplir par deux ou trois personnes extérieures au projet, sans les aider.
