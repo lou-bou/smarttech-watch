@@ -1,0 +1,162 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="container-fluid">
+
+    <h2 class="mb-2">Dashboard - SmartTech Watch</h2>
+    <p class="text-muted">Bienvenue sur votre plateforme de veille technologique.</p>
+
+    <!-- Statistiques principales -->
+    <div class="row mt-4 g-3">
+
+        <div class="col-md-3">
+            <div class="card p-3 shadow-sm border-0">
+                <h6 class="text-muted">Articles collectés</h6>
+                <h2>{{ total_articles }}</h2>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card p-3 shadow-sm border-0">
+                <h6 class="text-muted">Sources actives</h6>
+                <h2>{{ total_sources }}</h2>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card p-3 shadow-sm border-0">
+                <h6 class="text-muted">Articles classifiés</h6>
+                <h2 class="text-success">{{ classified_articles }}</h2>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card p-3 shadow-sm border-0">
+                <h6 class="text-muted">Non classifiés</h6>
+                <h2 class="text-warning">{{ unclassified_articles }}</h2>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="col-md-3">
+    <div class="card shadow-sm border-success">
+        <div class="card-body">
+            <h6 class="text-muted">Articles validés</h6>
+            <h2 class="text-success">{{ validated_articles }}</h2>
+        </div>
+    </div>
+</div>
+
+<div class="col-md-3">
+    <div class="card shadow-sm border-danger">
+        <div class="card-body">
+            <h6 class="text-muted">Articles rejetés</h6>
+            <h2 class="text-danger">{{ rejected_articles }}</h2>
+        </div>
+    </div>
+</div>
+    
+
+    <!-- Répartition par thème -->
+    <div class="card p-4 mt-4 shadow-sm border-0">
+
+        <h4 class="mb-3">Répartition des articles par thème</h4>
+
+        {% for theme in themes_stats %}
+
+            <div class="mb-3">
+
+                <div class="d-flex justify-content-between">
+                    <strong>{{ theme.name }}</strong>
+                    <span>{{ theme.count }} article(s)</span>
+                </div>
+
+                <div class="progress" style="height: 12px;">
+                    <div class="progress-bar bg-primary"
+                         role="progressbar"
+                         style="width: {{ (theme.count / total_articles * 100) if total_articles else 0 }}%">
+                    </div>
+                </div>
+
+            </div>
+
+        {% else %}
+            <p class="text-muted">Aucun thème disponible.</p>
+        {% endfor %}
+
+    </div>
+
+    <!-- Derniers articles -->
+    <div class="card p-4 mt-4 shadow-sm border-0">
+
+        <h4 class="mb-3">Derniers articles collectés</h4>
+
+        <div class="table-responsive">
+
+            <table class="table table-hover">
+
+                <thead>
+                    <tr>
+                        <th>Titre</th>
+                        <th>Source</th>
+                        <th>Thème</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for article in recent_articles %}
+
+                    <tr>
+                        <td>
+                            <a href="{{ article.url }}"
+                               target="_blank"
+                               rel="noopener noreferrer">
+                                {{ article.title }}
+                            </a>
+                        </td>
+
+                        <td>{{ article.source.name }}</td>
+
+                        <td>
+                            {% if article.theme %}
+                                <span class="badge bg-success">
+                                    {{ article.theme.name }}
+                                </span>
+                            {% else %}
+                                <span class="badge bg-secondary">
+                                    Non classé
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {{ article.collected_at.strftime('%d/%m/%Y') if article.collected_at else '-' }}
+                        </td>
+                    </tr>
+
+                    {% else %}
+                    <tr>
+                        <td colspan="4" class="text-center text-muted">
+                            Aucun article disponible.
+                        </td>
+                    </tr>
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+    
+
+</div>
+
+{% endblock %}

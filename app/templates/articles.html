@@ -1,0 +1,106 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2>Gestion des articles</h2>
+        <p class="text-muted">Articles collectés automatiquement.</p>
+    </div>
+
+    <form method="POST" action="{{ url_for('articles.collect_articles') }}">
+        <button type="submit" class="btn btn-primary">
+            Lancer la collecte RSS
+        </button>
+    </form>
+    <form method="POST" action="{{ url_for('articles.classify_articles') }}">
+    <button type="submit" class="btn btn-success">
+        Classifier les articles
+    </button>
+</form>
+</div>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+        <div class="alert alert-{{ category }}">
+            {{ message }}
+        </div>
+
+        <p>
+   
+    {% endfor %}
+{% endwith %}
+
+<div class="card shadow-sm">
+    <div class="card-header bg-white">
+        <strong>Articles collectés ({{ articles|length }})</strong>
+    </div>
+
+    <div class="card-body">
+
+     
+{% if articles %}
+    {% for article in articles %}
+    {% if current_user.role == "specialiste_domaine" %}
+
+    <div class="mb-2">
+        {% if article.status == "validated" %}
+            <span class="badge bg-success">Validé</span>
+        {% elif article.status == "rejected" %}
+            <span class="badge bg-danger">Rejeté</span>
+        {% else %}
+            <span class="badge bg-warning text-dark">En attente</span>
+        {% endif %}
+    </div>
+
+    <form method="POST"
+          action="{{ url_for('articles.validate_article', article_id=article.id) }}"
+          class="d-inline">
+        <button type="submit" class="btn btn-success btn-sm">
+            Valider
+        </button>
+    </form>
+
+    <form method="POST"
+          action="{{ url_for('articles.reject_article', article_id=article.id) }}"
+          class="d-inline">
+        <button type="submit" class="btn btn-danger btn-sm">
+            Rejeter
+        </button>
+    </form>
+
+{% endif %}
+        <div class="border-bottom py-3">
+            <h5>
+                <a href="{{ article.url }}" target="_blank">
+                    {{ article.title }}
+                </a>
+            </h5>
+
+            <p>{{ article.description or "Aucune description" }}</p>
+
+            <p>
+                <strong>Source :</strong> {{ article.source.name }}
+            </p>
+
+            <p>
+                <strong>Thème :</strong>
+                {{ article.theme.name if article.theme else "Non classé" }}
+            </p>
+
+            <small>
+                Date :
+                {{ article.published_at.strftime('%d/%m/%Y') if article.published_at else "Non précisée" }}
+            </small>
+        </div>
+    {% endfor %}
+{% else %}
+    <p>Aucun article collecté pour le moment.</p>
+{% endif %}
+
+
+    </div>
+</div>
+
+{% endblock %}
