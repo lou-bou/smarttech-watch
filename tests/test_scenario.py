@@ -82,6 +82,12 @@ def test_seconde_collecte_sans_doublon(app, one_source):
     assert run_collection().new_articles == 0
 
 
+def test_archives_ignorees(app, one_source, monkeypatch):
+    old = {**ITEMS[0], "published_at": datetime(2020, 1, 1)}
+    monkeypatch.setattr(collector, "collect_source", lambda s, known: [old, ITEMS[2]])
+    assert run_collection().new_articles == 1
+
+
 def test_source_en_panne_n_arrete_pas_les_autres(app, monkeypatch):
     def flaky(source, known):
         if source.source_type == "Website":

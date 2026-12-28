@@ -1,6 +1,8 @@
 """Mesure la qualité du filtrage sur un échantillon annoté à la main.
 
 Usage : python evaluation/evaluer.py
+echantillon.csv a servi à régler les mots-clés. echantillon_2.csv contient 60 articles tirés au
+sort après ces réglages : c'est la mesure la plus honnête.
 Compare la méthode actuelle à celle du premier prototype (recherche de sous-chaînes).
 """
 import csv
@@ -35,8 +37,8 @@ def scores(truth, predicted):
             "f1": 2 * precision * recall / (precision + recall), "fp": fp, "fn": fn}
 
 
-def evaluate(verbose=False):
-    with open(os.path.join(ROOT, "evaluation", "echantillon.csv"), encoding="utf-8-sig") as f:
+def evaluate(verbose=False, sample="echantillon.csv"):
+    with open(os.path.join(ROOT, "evaluation", sample), encoding="utf-8-sig") as f:
         rows = list(csv.DictReader(f, delimiter=";"))
     themes = [SimpleNamespace(id=n, name=n, keywords=[SimpleNamespace(word=w, weight=p)
               for w, p in t["keywords"].items()]) for n, t in taxonomy.THEMES.items()]
@@ -64,11 +66,12 @@ def evaluate(verbose=False):
 
 
 if __name__ == "__main__":
-    result = evaluate(verbose="-v" in sys.argv)
-    print(f"{result['n']} articles annotés, dont {result['positifs']} dans le sujet")
-    for name in ("prototype", "actuel"):
-        s = result[name]
-        print(f"{name:10} précision {s['precision']:.0%}  rappel {s['rappel']:.0%}  F1 {s['f1']:.0%}"
-              f"  ({s['fp']} en trop, {s['fn']} manqués)")
-    ok, total = result["theme"]
-    print(f"thème correct : {ok}/{total} ({ok / total:.0%})")
+    for sample in ("echantillon.csv", "echantillon_2.csv"):
+        result = evaluate("-v" in sys.argv, sample)
+        print(f"\n{sample} : {result['n']} articles annotés, dont {result['positifs']} dans le sujet")
+        for name in ("prototype", "actuel"):
+            s = result[name]
+            print(f"{name:10} précision {s['precision']:.0%}  rappel {s['rappel']:.0%}  F1 {s['f1']:.0%}"
+                  f"  ({s['fp']} en trop, {s['fn']} manqués)")
+        ok, total = result["theme"]
+        print(f"thème correct : {ok}/{total} ({ok / total:.0%})")

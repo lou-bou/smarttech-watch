@@ -67,7 +67,8 @@ GENERAL_THEME = "Génération à grande échelle"
 # article soit dans le sujet. "\w*" couvre pluriels et variantes.
 CORE_PATTERNS = [
     r"synthetic (?:\w+[ -]){0,3}?(?:data|datasets?|records?|patients?|tables?|tabular|"
-    r"populations?|samples?|cohorts?|transactions?|images?|ehrs?|time series)",
+    r"populations?|samples?|cohorts?|transactions?|images?|ehrs?|time series|traces?|traffic|augmentation)",
+    r"network traffic (?:generation|synthesis)",
     r"synthetically generated", r"artificial(?:ly generated)? data",
     r"data augmentation\w*", r"augmented (?:data|datasets?|samples?)",
     r"(?:image|text|tabular|audio|time series|dataset) augmentation",

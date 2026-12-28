@@ -41,7 +41,8 @@ l'outil s'ouvre avec des articles, sans connexion internet.
 |---|---|---|
 | information | Info123! | Collecte et sources |
 | specialiste | Spec123! | Validation, thèmes, bulletins |
-| decideur | Dec123! | Consultation des résultats validés |
+| decideur | Dec123! | Besoins, résultats validés, décisions |
+| admin | Admin123! | Gestion des comptes |
 
 Ces comptes servent à la démonstration : changez-les avant toute mise en ligne.
 
@@ -49,19 +50,20 @@ Ces comptes servent à la démonstration : changez-les avant toute mise en ligne
 
 | Commande | Effet |
 |---|---|
-| `flask --app run collect` | Lance une collecte (environ 30 secondes) |
+| `flask --app run collect` | Lance une collecte complète (environ une minute) |
 | `flask --app run classify` | Réanalyse tous les articles |
-| `python -m pytest` | Lance les 59 tests |
+| `python -m pytest` | Lance les 89 tests |
 | `python evaluation/evaluer.py -v` | Mesure la qualité du filtrage et liste les erreurs |
 
-La collecte se lance aussi seule chaque jour à 7 h tant que l'application tourne.
+La collecte se lance aussi seule toutes les heures tant que l'application tourne. Chaque source a son propre
+délai : une heure pour les actualités, un jour pour la recherche, une semaine pour les brevets.
 
 ## Options (variables d'environnement)
 
 | Variable | Rôle | Défaut |
 |---|---|---|
 | `PORT`, `HOST` | Adresse du serveur | 5000, 127.0.0.1 |
-| `COLLECT_HOUR` | Heure de la collecte automatique | 7 |
+| `COLLECT_EVERY` | Nombre d'heures entre deux collectes automatiques | 1 |
 | `SCHEDULER` | `0` désactive la collecte automatique | 1 |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` | Envoi réel des e-mails | aucun |
 | `SECRET_KEY` | Clé de session | générée dans `instance/` |
@@ -72,7 +74,7 @@ Outlook ou Thunderbird).
 ## Organisation du code
 
 ```
-app/services/collector.py    collecte : RSS, API arXiv et Crossref, scraping
+app/services/collector.py    collecte : RSS, API publiques, plans de site, scraping
 app/services/classifier.py   score de pertinence et choix du thème
 app/services/summarizer.py   résumé automatique (principe de TextRank)
 app/services/analytics.py    tendances et tableau comparatif
@@ -85,4 +87,8 @@ evaluation/                  échantillon annoté et mesure de qualité
 tests/                       tests unitaires et fonctionnels
 ```
 
-Le mode d'emploi est dans `docs/guide-utilisateur.md`.
+## Documentation
+
+- `docs/guide-utilisateur.md` : mode d'emploi pour chaque rôle
+- `docs/analyse-besoins-et-choix.md` : besoins, choix technologiques et mesures
+- `docs/sources.md` : les 23 sources et leur évaluation

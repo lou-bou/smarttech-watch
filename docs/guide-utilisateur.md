@@ -2,11 +2,12 @@
 
 ## Professionnel de l'information
 
-1. **Sources** : ajoutez un flux RSS, un blog ou une requête arXiv/Crossref. Donnez une note de
-   fiabilité selon l'autorité, la mise à jour et l'objectivité.
-2. **Articles > Lancer la collecte** : la page se met à jour toute seule. Le journal, en bas de la
+1. **Besoins** : prenez en charge les questions des décideurs, puis répondez avec un texte ou un bulletin.
+2. **Sources** : ajoutez un flux RSS, un site ou une requête d'API. Notez de 0 à 5 l'autorité, la dernière mise
+   à jour, l'objectivité et l'organisation, et indiquez si la source est formelle ou informelle.
+3. **Articles > Lancer la collecte** : la page se met à jour toute seule. Le journal, en bas de la
    page Sources, montre le résultat et les sources en erreur.
-3. Une source qui possède des articles ne se supprime pas : désactivez-la.
+4. Une source qui possède des articles ne se supprime pas : désactivez-la.
 
 Exemple de requête arXiv : `abs:"synthetic data" AND abs:privacy`
 
@@ -17,13 +18,23 @@ Exemple de requête arXiv : `abs:"synthetic data" AND abs:privacy`
 3. Le filtre « Hors sujet » montre ce que l'outil a écarté. Valider un article le récupère.
 4. **Thèmes** : ajoutez ou retirez des mots-clés, puis relancez l'analyse. À partir de 20 articles
    validés et 20 rejetés, l'analyse apprend aussi de vos décisions.
-5. **Bulletins** : choisissez une période, écrivez la synthèse, créez puis envoyez aux abonnés.
+5. **Bulletins** : choisissez une période et, si besoin, un thème ou un secteur. Écrivez la synthèse, les
+   opportunités, les menaces et les recommandations, créez le bulletin, puis envoyez-le aux abonnés.
+6. **Besoins** : vous pouvez aussi répondre aux questions des décideurs.
 
 ## Décideur stratégique
 
+- **Besoins** : posez une question avec son périmètre et ses mots-clés. Quand la réponse arrive, notez la
+  décision prise.
 - **Articles**, **Analyse** et **Bulletins** ne montrent que les informations validées.
 - **Alertes** : indiquez les termes à surveiller. Vous êtes prévenu des publications de moins de
   30 jours trouvées à chaque collecte, avec un e-mail si vous le demandez.
+
+## Administrateur
+
+- **Utilisateurs** : créez un compte et donnez-lui un rôle. Il n'y a pas d'inscription publique.
+- Vous pouvez changer un rôle ou un mot de passe, et désactiver un compte. Son travail reste dans l'outil.
+- Vous ne pouvez ni désactiver votre propre compte ni changer votre rôle.
 
 ## Grille de test utilisateur
 

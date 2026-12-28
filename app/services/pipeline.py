@@ -2,6 +2,7 @@
 import logging
 import time
 from concurrent.futures import ThreadPoolExecutor
+from datetime import timedelta
 from types import SimpleNamespace
 from urllib.parse import urlparse
 
@@ -13,6 +14,8 @@ from app.services import collector
 from app.services.alerting import create_alerts
 from app.services.classifier import Classifier
 from app.services.text import title_key
+
+MAX_AGE = timedelta(days=730)  # la veille porte sur les deux dernières années
 
 log = logging.getLogger(__name__)
 
@@ -87,6 +90,7 @@ def run_collection(trigger="manuel", run_id=None):
         if run.trigger == "planifié":  # la collecte manuelle, elle, lit tout
             sources = [s for s in sources if s.is_due()]
         results = fetch_all(sources, known_urls)
+        oldest = now() - MAX_AGE
         for source in sources:
             items, reason = results[source.id]
             source.last_error = reason
@@ -99,6 +103,8 @@ def run_collection(trigger="manuel", run_id=None):
                 key = title_key(title)
                 if not key or not url or len(url) > 1000 or url in known_urls or key in known_titles:
                     continue
+                if item.get("published_at") and item["published_at"] < oldest:
+                    continue  # archive : un nouveau flux peut remonter à plusieurs années
                 known_urls.add(url)
                 known_titles.add(key)
                 article = Article(title=title, title_key=key, url=url, source_id=source.id,
