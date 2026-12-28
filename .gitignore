@@ -9,3 +9,5 @@ data/outbox/
 *.db-journal
 data/smarttech.db
 instance/
+data/smarttech.db-shm
+data/smarttech.db-wal
