@@ -13,6 +13,10 @@ users = Blueprint("users", __name__)
 MIN_PASSWORD = 8
 
 
+def _valid_email(email):
+    return len(email) <= 150 and re.fullmatch(r"[^@\s,;<>]+@[^@\s,;<>]+\.[^@\s,;<>]+", email)
+
+
 def _back():
     return redirect(url_for("users.list_users"))
 
@@ -32,7 +36,7 @@ def create():
     password, role = request.form.get("password", ""), request.form.get("role")
     if not re.fullmatch(r"[\w.-]{3,100}", username):
         flash("Le nom doit avoir au moins 3 caractères : lettres, chiffres, point, tiret.", "danger")
-    elif not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email) or len(email) > 150:
+    elif not _valid_email(email):
         flash("Adresse e-mail incorrecte.", "danger")
     elif role not in ROLE_LABELS:
         flash("Choisissez un rôle.", "danger")
@@ -59,6 +63,21 @@ def change_role(user_id):
         user.role = role
         db.session.commit()
         flash(f"{user.username} : {ROLE_LABELS[role]}.", "success")
+    return _back()
+
+
+@users.route("/<int:user_id>/email", methods=["POST"])
+@roles_required("administrateur")
+def change_email(user_id):
+    user, email = db.get_or_404(User, user_id), request.form.get("email", "").strip().lower()
+    if not _valid_email(email):
+        flash("Adresse e-mail incorrecte.", "danger")
+    elif User.query.filter(User.email == email, User.id != user.id).first():
+        flash("Cette adresse est déjà utilisée.", "warning")
+    else:
+        user.email = email
+        db.session.commit()
+        flash(f"Adresse de {user.username} changée.", "success")
     return _back()
 
 

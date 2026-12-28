@@ -33,7 +33,7 @@ Exemple de requête arXiv : `abs:"synthetic data" AND abs:privacy`
 ## Administrateur
 
 - **Utilisateurs** : créez un compte et donnez-lui un rôle. Il n'y a pas d'inscription publique.
-- Vous pouvez changer un rôle ou un mot de passe, et désactiver un compte. Son travail reste dans l'outil.
+- Vous pouvez changer une adresse e-mail, un rôle ou un mot de passe, et désactiver un compte. Son travail reste dans l'outil.
 - Vous ne pouvez ni désactiver votre propre compte ni changer votre rôle.
 
 ## Grille de test utilisateur

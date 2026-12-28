@@ -1,5 +1,7 @@
 """Bulletins de veille : contenu, PDF et newsletter."""
 import os
+import smtplib
+from collections import Counter
 from datetime import datetime, time, timedelta
 
 from flask import current_app, render_template
@@ -141,21 +143,24 @@ def render_pdf(report):
 
 
 def send_newsletter(report):
-    """Envoie le bulletin à chaque abonné ; retourne (nombre d'envois, canal)."""
+    """Envoie le bulletin à chaque abonné ; retourne le nombre de messages par canal :
+    "smtp" (envoyé), "outbox" (écrit sur le disque) et "refused" (adresse refusée)."""
     pdf = render_pdf(report)
     html = render_template("mail_report.html", report=report, texts=report_texts(report))
     text = "\n\n".join([f"{label}\n{content}" for label, content in report_texts(report)] + [
         f"{s['theme']}\n" + "\n".join(f"- {a['title']} : {a['url']}" for a in s["articles"])
         for s in report.payload["sections"]])
-    sent, channel = 0, "outbox"
+    counts = Counter()
     for user in User.query.filter_by(newsletter=True, is_active=True):
-        channel = send_mail(user.email, report.title, text, html,
-                            [(f"bulletin-{report.id}.pdf", pdf)])
-        sent += 1
+        try:
+            counts[send_mail(user.email, report.title, text, html, [(f"bulletin-{report.id}.pdf", pdf)])] += 1
+        except smtplib.SMTPRecipientsRefused:  # une mauvaise adresse ne bloque pas les autres abonnés
+            counts["refused"] += 1
+    sent = counts["smtp" if current_app.config["SMTP_HOST"] else "outbox"]
     if sent:
         report.sent_at, report.sent_to = now(), sent
         db.session.commit()
-    return sent, channel
+    return counts
 
 
 def default_period(days=90):

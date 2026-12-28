@@ -20,7 +20,8 @@ def send_mail(to, subject, text, html=None, attachments=()):
     for name, data in attachments:
         message.add_attachment(data, maintype="application", subtype="pdf", filename=name)
 
-    if config["SMTP_HOST"]:
+    # Les adresses de démonstration (.example) n'existent pas : on ne les envoie jamais au serveur
+    if config["SMTP_HOST"] and not to.lower().endswith(".example"):
         with smtplib.SMTP(config["SMTP_HOST"], config["SMTP_PORT"], timeout=30) as smtp:
             smtp.starttls()
             if config["SMTP_USER"]:

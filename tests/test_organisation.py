@@ -85,6 +85,37 @@ def test_l_administrateur_garde_son_compte(login):
     assert user.is_active and user.role == "administrateur"
 
 
+def test_changement_d_adresse(login):
+    admin, user = login("admin"), User.query.filter_by(username="decideur").one()
+    admin.post(f"/users/{user.id}/email", data={"email": "Nadia@Ex.com"})
+    assert user.email == "nadia@ex.com"
+    for refused in ("pas-une-adresse", "admin@smarttech.example"):  # incorrecte, puis déjà utilisée
+        admin.post(f"/users/{user.id}/email", data={"email": refused})
+        assert user.email == "nadia@ex.com"
+
+
+def test_envoi_reel_sans_les_adresses_de_demonstration(app, login, make_article, monkeypatch):
+    sent = []
+
+    class FakeSmtp:
+        def __init__(self, *args, **kwargs): pass
+        def __enter__(self): return self
+        def __exit__(self, *args): pass
+        def starttls(self): pass
+        def login(self, *args): pass
+        def send_message(self, message): sent.append(message["To"])
+    monkeypatch.setattr("app.services.mailer.smtplib.SMTP", FakeSmtp)
+    app.config["SMTP_HOST"] = "smtp.test"
+    User.query.filter_by(username="decideur").one().email = "nadia@ex.com"
+    make_article(status="validated")
+    today = str(datetime.now().date())
+    spec = login("specialiste")
+    spec.post("/reports/create", data={"start": today, "end": today})
+    page = spec.post(f"/reports/{Report.query.one().id}/send", follow_redirects=True).text
+    assert sent == ["nadia@ex.com"] and Report.query.one().sent_to == 1
+    assert "à 1 abonné(s)" in page and "3 adresse(s) de démonstration" in page
+
+
 # Bulletins et part de voix
 def test_bulletin_par_secteur(login, make_article):
     make_article("Synthetic data for banks", status="validated", sectors=["Banque et finance"])

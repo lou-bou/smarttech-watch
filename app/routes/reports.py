@@ -1,6 +1,6 @@
 from datetime import date
 
-from flask import Blueprint, Response, flash, redirect, render_template, request, url_for
+from flask import Blueprint, Response, current_app, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
 from app import db
@@ -68,10 +68,18 @@ def pdf(report_id):
 def send(report_id):
     report = db.get_or_404(Report, report_id)
     try:
-        sent, channel = send_newsletter(report)
+        counts = send_newsletter(report)
     except OSError:
-        flash("Le serveur d'e-mail ne répond pas. Vérifiez la configuration SMTP.", "danger")
+        flash("Le serveur d'e-mail ne répond pas ou refuse la connexion. Vérifiez la configuration SMTP.", "danger")
     else:
-        where = " dans data/outbox (mode démonstration, sans serveur SMTP)" if channel == "outbox" else ""
-        flash(f"Bulletin envoyé à {sent} abonné(s){where}.", "success")
+        if current_app.config["SMTP_HOST"]:
+            message = f"Bulletin envoyé par e-mail à {counts['smtp']} abonné(s)."
+            if counts["outbox"]:
+                message += f" {counts['outbox']} adresse(s) de démonstration ignorée(s)."
+            if counts["refused"]:
+                message += f" {counts['refused']} adresse(s) refusée(s)."
+            flash(message, "success" if counts["smtp"] else "warning")
+        else:
+            flash(f"Bulletin envoyé à {counts['outbox']} abonné(s) dans data/outbox "
+                  "(mode démonstration, sans serveur SMTP).", "success")
     return redirect(url_for("reports.show", report_id=report.id))

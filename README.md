@@ -52,7 +52,7 @@ Ces comptes servent à la démonstration : changez-les avant toute mise en ligne
 |---|---|
 | `flask --app run collect` | Lance une collecte complète (environ une minute) |
 | `flask --app run classify` | Réanalyse tous les articles |
-| `python -m pytest` | Lance les 89 tests |
+| `python -m pytest` | Lance les 91 tests |
 | `python evaluation/evaluer.py -v` | Mesure la qualité du filtrage et liste les erreurs |
 
 La collecte se lance aussi seule toutes les heures tant que l'application tourne. Chaque source a son propre
@@ -70,6 +70,10 @@ délai : une heure pour les actualités, un jour pour la recherche, une semaine 
 
 Sans `SMTP_HOST`, les e-mails sont écrits dans `data/outbox` (fichiers `.eml`, lisibles avec
 Outlook ou Thunderbird).
+
+Avec Gmail : `SMTP_HOST=smtp.gmail.com`, l'adresse dans `SMTP_USER` et `MAIL_FROM`, et un **mot de passe
+d'application** dans `SMTP_PASSWORD`. Ne mettez jamais ce mot de passe dans le code. Les adresses de
+démonstration en `.example` ne reçoivent pas d'e-mail : remplacez-les dans la page Utilisateurs.
 
 ## Organisation du code
 
