@@ -21,7 +21,7 @@ def list_alerts():
     return render_template(
         "alerts.html",
         alerts=Alert.query.filter_by(user_id=current_user.id)
-                    .order_by(Alert.is_read, Alert.created_at.desc(), Alert.id.desc()).limit(100).all(),
+                    .join(Article).order_by(Alert.is_read, Article.published_at.desc()).limit(100).all(),
         rules=AlertRule.query.filter_by(user_id=current_user.id).order_by(AlertRule.id).all())
 
 

@@ -16,11 +16,15 @@ _CONTRIBUTION = re.compile(
     r"this (?:paper|work|study)|outperform\w*|achiev\w+|launch\w*|announc\w+|releas\w+)\b", re.I)
 
 
+def _shorten(text, limit=450):
+    return text if len(text) <= limit else text[:limit].rsplit(" ", 1)[0] + "…"
+
+
 def summarize(text, max_sentences=2):
     text = (text or "").strip()
     sentences = split_sentences(text)[:60]
     if len(sentences) <= max_sentences:
-        return " ".join(sentences) or text[:300]
+        return _shorten(" ".join(sentences) or text)
 
     try:
         matrix = TfidfVectorizer(stop_words="english").fit_transform(sentences)

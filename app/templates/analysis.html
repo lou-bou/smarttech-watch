@@ -6,9 +6,9 @@
 <div class="row g-4">
 <div class="col-12"><section class="panel"><h2>Publications par mois et par thème</h2>{{ m.monthly_chart(monthly) }}
 <p class="meta mt-2 mb-0">À lire avec prudence : chaque source ne garde en ligne que ses éléments les plus récents, donc les mois anciens sont sous-représentés.</p></section></div>
-<div class="col-lg-6"><section class="panel h-100"><h2>Métriques de fidélité et de vie privée citées</h2>{{ m.bars(metrics, articles|length) }}</section></div>
-<div class="col-lg-6"><section class="panel h-100"><h2>Secteurs concernés</h2>{{ m.bars(sectors, articles|length) }}
-  <p class="meta mt-2 mb-0">Un article peut citer plusieurs métriques ou secteurs. Longueur des barres : part des articles.</p></section></div>
+<div class="col-lg-6"><section class="panel h-100"><h2>Métriques de fidélité et de vie privée citées</h2>{{ m.bars(metrics) }}</section></div>
+<div class="col-lg-6"><section class="panel h-100"><h2>Secteurs concernés</h2>{{ m.bars(sectors) }}
+  <p class="meta mt-2 mb-0">Un article peut citer plusieurs métriques ou secteurs.</p></section></div>
 <div class="col-12"><section class="panel"><h2>Expressions en hausse</h2><p class="muted">Part des articles qui les citent : 3 derniers mois contre les 9 mois précédents.</p>
 {% if rising %}<div class="table-responsive"><table class="table mb-0"><thead><tr><th>Expression</th><th class="num">3 derniers mois</th><th class="num">9 mois précédents</th></tr></thead><tbody>{% for r in rising %}<tr><td><a href="{{ url_for('articles.list_articles', q=r.term) }}">{{ r.term }}</a></td><td class="num">{{ '%.1f'|format(r.share_recent * 100)|replace('.', ',') }} % ({{ r.recent }})</td><td class="num">{{ '%.1f'|format(r.share_older * 100)|replace('.', ',') }} % ({{ r.older }})</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="muted mb-0">Pas encore assez d'articles datés pour comparer deux périodes.</p>{% endif %}</section></div>
 <div class="col-12"><section class="panel"><h2>Tableau comparatif des technologies</h2><div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Technologie</th><th>Type</th><th class="num">Articles</th><th class="num">Dont avec métriques</th><th>Secteurs principaux</th><th>Dernière actualité</th><th>Dernière version</th></tr></thead><tbody>

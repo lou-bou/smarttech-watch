@@ -8,6 +8,7 @@ import pytest
 from app import create_app, db
 from app.models import Alert, Article, CollectionRun, Report, Source, Theme, User
 from app.services import collector
+from app.services.alerting import create_alerts
 from app.services.pipeline import run_collection
 from config import TestConfig
 
@@ -158,6 +159,19 @@ def test_alerte_d_un_autre_utilisateur(login):
     from app.models import AlertRule
     rule = AlertRule.query.filter_by(user_id=rule.id).first()
     assert login("information").post(f"/alerts/rules/{rule.id}/delete").status_code == 404
+
+
+def test_pas_d_alerte_pour_une_archive(make_article):
+    old = make_article("Gretel synthetic data platform", published_at=datetime(2020, 1, 1))
+    recent = make_article("Gretel synthetic data platform two")
+    create_alerts([old, recent])
+    assert {a.article_id for a in Alert.query} == {recent.id}
+
+
+def test_compteur_par_source(login, make_article):
+    for i in range(3):
+        make_article(f"Synthetic data number {i}")
+    assert '<td class="num">3</td><td class="num">3</td>' in login("information").get("/sources/").text
 
 
 def test_bulletin_vide_refuse(login):

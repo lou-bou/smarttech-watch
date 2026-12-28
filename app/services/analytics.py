@@ -20,6 +20,7 @@ _GENERIC = {
     "et", "al", "state", "art", "large", "https", "com", "github", "org", "10", "world", "ai",
     "introduce", "present", "demonstrate", "code", "available", "major", "challenge",
     "computationally", "expensive", "significant", "widely", "previous", "extensive",
+    "findings", "indicate", "clinically", "relevant", "trained",
 }
 
 

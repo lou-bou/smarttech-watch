@@ -28,7 +28,7 @@ def dashboard():
         monthly=monthly_by_theme(articles, themes),
         recent=visible.order_by(Article.published_at.desc()).limit(6).all(),
         alerts=Alert.query.filter_by(user_id=current_user.id, is_read=False)
-                    .order_by(Alert.created_at.desc()).limit(5).all(),
+                    .join(Article).order_by(Article.published_at.desc()).limit(5).all(),
         last_run=CollectionRun.query.order_by(CollectionRun.id.desc()).first(),
         last_report=Report.query.order_by(Report.id.desc()).first(),
         running=is_running(),

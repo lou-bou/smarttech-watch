@@ -4,6 +4,7 @@ from types import SimpleNamespace
 import pytest
 
 from app.services import collector
+from app.services.text import clean_release_notes
 
 FEED = b"""<?xml version="1.0"?><rss version="2.0"><channel><title>x</title>
 <item><title>Synthetic data &amp;amp; banks</title><link>https://ex.com/a</link>
@@ -36,6 +37,12 @@ def test_version_github_nommee(monkeypatch):
     monkeypatch.setattr(collector, "fetch", lambda *a, **k: reply(FEED))
     [item] = collector.collect_source(source("RSS", "https://github.com/a/b/releases.atom", "GitHub : SDV"), set())
     assert item["title"].startswith("SDV : nouvelle version")
+
+
+def test_note_de_version_nettoyee():
+    raw = ("What's Changed build(deps): bump x by @dependabot [bot] in #7 "
+           "fix: export CSV by @ana in #8 Full Changelog : 1...2")
+    assert clean_release_notes(raw) == "What's Changed fix: export CSV"
 
 
 def test_flux_illisible(monkeypatch):

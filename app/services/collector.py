@@ -11,7 +11,7 @@ import feedparser
 import requests
 from bs4 import BeautifulSoup
 
-from app.services.text import clean_html
+from app.services.text import clean_html, clean_release_notes
 
 USER_AGENT = "SmartTechWatch/2.0 (projet universitaire de veille)"
 TIMEOUT = 30
@@ -85,6 +85,7 @@ def collect_rss(source, _known):
         description = clean_html(body)
         if is_github:  # une version s'appelle souvent juste "v1.2.0"
             title = f"{project} : nouvelle version {title}"
+            description = clean_release_notes(description)
         if "news.google.com" in source.url:
             description = ""  # Google News ne répète que le titre
         yield {"title": title, "url": entry.get("link", ""), "description": description[:5000],

@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% import "_macros.html" as m with context %}
 {% block content %}
 <h1>Tableau de bord</h1>
-<p class="muted">{% if running %}Collecte en cours, la page se met à jour toute seule.{% elif last_run and last_run.finished_at %}Dernière collecte le {{ last_run.finished_at|date_fr('%d/%m/%Y à %H:%M') }} UTC : {{ last_run.new_articles }} nouveaux articles, dont {{ last_run.relevant_articles }} dans le sujet.{% else %}Aucune collecte pour le moment.{% endif %}</p>
+<p class="muted">{% if running %}Collecte en cours, la page se met à jour toute seule.{% elif last_run and last_run.finished_at %}Dernière collecte le {{ last_run.finished_at|local }} : {{ last_run.new_articles }} nouveaux articles, dont {{ last_run.relevant_articles }} dans le sujet.{% else %}Aucune collecte pour le moment.{% endif %}</p>
 
 <div class="stats mb-4">
   {% if decider %}

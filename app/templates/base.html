@@ -11,9 +11,9 @@
 </head>
 <body>
 {% macro link(endpoint, label) %}
-<li class="nav-item"><a class="nav-link {{ 'active' if request.blueprint == endpoint.split('.')[0] }}" href="{{ url_for(endpoint) }}">{{ label }}</a></li>
+<li class="nav-item"><a class="nav-link text-nowrap {{ 'active' if request.blueprint == endpoint.split('.')[0] }}" href="{{ url_for(endpoint) }}">{{ label }}</a></li>
 {% endmacro %}
-<nav class="navbar navbar-expand-lg navbar-dark" aria-label="Navigation principale">
+<nav class="navbar navbar-expand-xl navbar-dark" aria-label="Navigation principale">
   <div class="container-xl">
     <a class="navbar-brand fw-semibold" href="{{ url_for('main.dashboard') }}">SmartTech Watch</a>
     {% if current_user.is_authenticated %}
@@ -26,11 +26,11 @@
         {% if current_user.role == 'specialiste_domaine' %}{{ link('themes.list_themes', 'Thèmes') }}{% endif %}
         {{ link('analysis.analyze', 'Analyse') }}
         {{ link('reports.list_reports', 'Bulletins') }}
-        <li class="nav-item"><a class="nav-link {{ 'active' if request.blueprint == 'alerts' }}" href="{{ url_for('alerts.list_alerts') }}">Alertes{% if unread_alerts %} <span class="badge text-bg-light">{{ unread_alerts }}</span>{% endif %}</a></li>
+        <li class="nav-item"><a class="nav-link text-nowrap {{ 'active' if request.blueprint == 'alerts' }}" href="{{ url_for('alerts.list_alerts') }}">Alertes{% if unread_alerts %} <span class="badge text-bg-light">{{ unread_alerts }}</span>{% endif %}</a></li>
       </ul>
       <form method="post" action="{{ url_for('auth.logout') }}" class="d-flex align-items-center gap-3">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <span class="text-white small">{{ ROLE_LABELS[current_user.role] }}</span>
+        <span class="text-white small text-nowrap" title="{{ ROLE_LABELS[current_user.role] }}">{{ current_user.username }}</span>
         <button class="btn btn-outline-light btn-sm">Déconnexion</button>
       </form>
     </div>

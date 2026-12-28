@@ -12,7 +12,19 @@ def clean_html(value):
         return ""
     if "<" in value or "&" in value:
         value = BeautifulSoup(value, "html.parser").get_text(" ")
+    for symbol, char in (("varepsilon", "ε"), ("epsilon", "ε"), ("delta", "δ"), ("sigma", "σ")):
+        value = value.replace("\\" + symbol, char)
+    value = re.sub(r"\$([^$\s][^$]{0,30})\$", r"\1", value)  # formules LaTeX courtes d'arXiv
     return re.sub(r"\s+", " ", value).strip()
+
+
+def clean_release_notes(value):
+    """Retire d'une note de version les auteurs, numéros et mises à jour automatiques."""
+    value = re.sub(r"\s*(?:-\s*Issue\s*)?#\d+", "", value)
+    value = re.sub(r"\s*by @[\w-]+(?:\s*\[bot\])?(?:\s+in\b)?", " ·", value)
+    value = re.sub(r"(?:build|chore)\(deps[\w-]*\):[^·]*·", "", value)
+    value = re.sub(r"New Contributors.*|Full Changelog.*|Co-authored-by.*|GitOrigin-RevId.*", "", value)
+    return re.sub(r"(?:\s*·)+\s*$", "", re.sub(r"\s+", " ", value)).strip()
 
 
 def title_key(title):

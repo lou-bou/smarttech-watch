@@ -13,7 +13,7 @@ sources = Blueprint("sources", __name__)
 @roles_required("professionnel_information")
 def list_sources():
     counts = {sid: (total, int(relevant or 0)) for sid, total, relevant in
-              db.session.query(Article.source_id, func.count(), func.sum(Article.is_relevant))
+              db.session.query(Article.source_id, func.count(), func.sum(Article.is_relevant.cast(db.Integer)))
               .group_by(Article.source_id)}
     return render_template(
         "sources.html", types=SOURCE_TYPES, counts=counts,

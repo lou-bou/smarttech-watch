@@ -1,3 +1,5 @@
+from datetime import timezone
+
 from flask import Flask, render_template
 from flask_login import LoginManager, current_user
 from flask_sqlalchemy import SQLAlchemy
@@ -75,6 +77,11 @@ def create_app(config=Config):
     @app.template_filter("date_fr")
     def date_fr(value, fmt="%d/%m/%Y"):
         return value.strftime(fmt) if value else "Non précisée"
+
+    @app.template_filter("local")
+    def local(value, fmt="%d/%m/%Y à %H:%M"):
+        """Les dates sont stockées en UTC ; l'affichage suit l'heure de la machine."""
+        return value.replace(tzinfo=timezone.utc).astimezone().strftime(fmt) if value else "Jamais"
 
     @app.errorhandler(403)
     def forbidden(_error):

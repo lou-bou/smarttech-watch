@@ -1,15 +1,18 @@
 """Alertes : chaque règle surveille des termes dans les nouveaux articles pertinents."""
 import logging
 from collections import defaultdict
+from datetime import timedelta
 
 from flask import render_template
 
 from app import db
-from app.models import Alert, AlertRule
+from app.models import Alert, AlertRule, now
 from app.services.mailer import send_mail
 from app.services.text import word_regex
 
 log = logging.getLogger(__name__)
+
+MAX_AGE = timedelta(days=30)  # une alerte signale une nouveauté, pas une archive
 
 
 def matches(rule, article):
@@ -17,6 +20,7 @@ def matches(rule, article):
 
 
 def create_alerts(articles):
+    articles = [a for a in articles if a.published_at and a.published_at >= now() - MAX_AGE]
     created = 0
     to_mail = defaultdict(list)
     for rule in AlertRule.query.all():

@@ -108,7 +108,7 @@ def render_pdf(report):
         write("Technologies citées", 14, True, (16, 42, 90), 2)
         pdf.set_font("DejaVu", size=9)
         pdf.set_text_color(35, 40, 50)
-        with pdf.table(col_widths=(34, 28, 16, 44), text_align=("LEFT", "LEFT", "RIGHT", "LEFT"),
+        with pdf.table(col_widths=(34, 28, 16, 44), text_align=("LEFT", "LEFT", "CENTER", "LEFT"),
                        line_height=6, borders_layout="HORIZONTAL_LINES") as table:
             for row in [("Technologie", "Type", "Articles", "Secteurs"),
                         *[(t["name"], t["type"], str(t["count"]), ", ".join(t["sectors"]) or "aucun")

@@ -6,10 +6,10 @@
 
 {% macro theme(t) %}{% if t %}<span class="dot dot-{{ t.id }}"></span>{{ t.name }}{% else %}Non classé{% endif %}{% endmacro %}
 
-{% macro bars(rows, total) %}
+{% macro bars(rows) %}{% set top = rows[0][1] if rows else 1 %}
 {% for name, n in rows %}
 <div class="bar-row" title="{{ name }} : {{ n }} article(s)"><span>{{ name }}</span>
-  <span class="track"><span class="fill d-block" style="width: {{ (100 * n / total)|round(1) if total else 0 }}%"></span></span>
+  <span class="track"><span class="fill d-block" style="width: {{ (100 * n / top)|round(1) }}%"></span></span>
   <span class="n">{{ n }}</span></div>
 {% else %}<p class="muted mb-0">Aucune donnée pour le moment.</p>
 {% endfor %}
