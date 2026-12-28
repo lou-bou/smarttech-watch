@@ -19,6 +19,7 @@ from app.services import taxonomy
 from app.services.summarizer import summarize
 from app.services.text import pattern_regex, word_regex
 
+SPECIFIC_BONUS = 1.5
 MIN_FEEDBACK = 20  # validations ET rejets nécessaires avant d'utiliser le modèle appris
 
 
@@ -44,6 +45,7 @@ class Classifier:
         """themes : objets Theme ; corpus : textes connus (pour l'IDF) ;
         feedback : couples (texte, 1 si validé / 0 si rejeté)."""
         self.themes = [(t.id, t.name, [(k.word, k.weight) for k in t.keywords]) for t in themes]
+        self.general = {t.id for t in themes if t.name == taxonomy.GENERAL_THEME}
         self.vectorizer = TfidfVectorizer(stop_words="english", ngram_range=(1, 2),
                                           sublinear_tf=True, max_features=30000)
         self.vectorizer.fit([taxonomy.SUBJECT_PROFILE, *corpus])
@@ -75,6 +77,15 @@ class Classifier:
             scores[theme_id], matched[theme_id] = total, words
         return scores, matched
 
+    def choose_theme(self, scores):
+        """Thème au meilleur score. Presque tous les articles parlent de génération : ce thème
+        général ne l'emporte que s'il dépasse nettement le meilleur thème précis."""
+        if not scores:
+            return None
+        def weighted(theme_id):
+            return scores[theme_id] * (1 if theme_id in self.general else SPECIFIC_BONUS)
+        return max(scores, key=weighted)
+
     def relevance(self, title, text, keyword_total):
         in_title, hits = core_hits(title, text)
         keyword_part = 1 - math.exp(-keyword_total / 12)
@@ -99,7 +110,7 @@ class Classifier:
         article.relevance = self.relevance(title, text, sum(scores.values()))
         article.is_relevant = article.relevance >= threshold
 
-        best = max(scores, key=scores.get) if scores else None
+        best = self.choose_theme(scores)
         if not article.theme_locked:
             article.theme_id = best if article.is_relevant else None
         article.matched = sorted({w for words in matched.values() for w in words})

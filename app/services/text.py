@@ -20,11 +20,32 @@ def clean_html(value):
 
 def clean_release_notes(value):
     """Retire d'une note de version les auteurs, numéros et mises à jour automatiques."""
+    value = re.sub(r"<!--.*?-->", "", value, flags=re.S)
+    value = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", value)          # liens Markdown
+    value = re.sub(r"https?://\S+/(?:pull|issues)/(\d+)", r"#\1", value)
+    value = re.sub(r"(?m)^\s*(?:#+|[*-])\s+", "", value)            # titres et puces Markdown
+    value = clean_html(re.sub(r"[`]|\*\*", "", value))
     value = re.sub(r"\s*(?:-\s*Issue\s*)?#\d+", "", value)
     value = re.sub(r"\s*by @[\w-]+(?:\s*\[bot\])?(?:\s+in\b)?", " ·", value)
     value = re.sub(r"(?:build|chore)\(deps[\w-]*\):[^·]*·", "", value)
     value = re.sub(r"New Contributors.*|Full Changelog.*|Co-authored-by.*|GitOrigin-RevId.*", "", value)
     return re.sub(r"(?:\s*·)+\s*$", "", re.sub(r"\s+", " ", value)).strip()
+
+
+_CHORE = re.compile(r"(?:build|chore|ci|docs?|tests?|style|refactor|release)(?:\([^)]*\))?!?:|bump |"
+                    r".*\bmade their first contribution\b|\**full changelog", re.I)
+
+
+def is_maintenance(notes):
+    """Vrai si une note de version ne contient que de l'entretien (dépendances, tests, documentation)."""
+    changes, in_maintenance = [], False
+    for line in notes.splitlines():
+        line = line.strip()
+        if line.startswith("#"):
+            in_maintenance = "maintenance" in line.lower() or "new contributors" in line.lower()
+        elif re.match(r"[*-]\s+", line):
+            changes.append(in_maintenance or bool(_CHORE.match(re.sub(r"^[*-]\s+", "", line))))
+    return bool(changes) and all(changes)
 
 
 def title_key(title):

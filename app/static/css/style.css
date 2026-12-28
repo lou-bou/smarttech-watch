@@ -43,3 +43,6 @@ h2 { font-size: 1.1rem; font-weight: 650; }
 .keyword button { border: 0; background: none; color: var(--ink-2); padding: 0 .15rem; line-height: 1; }
 .keyword button:hover { color: #a52a2b; }
 @media (max-width: 575px) { .bar-row { grid-template-columns: 1fr 3rem; } .bar-row .track { grid-column: 1 / -1; grid-row: 2; } }
+.text-lines { white-space: pre-line; }
+.need-new { color: #a52a2b; } .need-in_progress { color: #7a5600; } .need-answered { color: var(--brand-2); } .need-decided { color: #1c6b34; }
+a.tag { text-decoration: none; } a.tag:hover { background: #dde6f2; }

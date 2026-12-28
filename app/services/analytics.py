@@ -7,6 +7,7 @@ from sklearn.feature_extraction.text import CountVectorizer
 
 from app.models import Article, Theme
 from app.services import taxonomy
+from app.services.text import pattern_regex
 
 MONTHS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août",
           "sept.", "oct.", "nov.", "déc."]
@@ -104,6 +105,20 @@ def technology_table(articles):
     return sorted(rows, key=lambda row: -row["count"])
 
 
+def share_of_voice(articles):
+    """Part de voix : répartition des mentions entre les plateformes suivies.
+
+    On écarte les canaux de chaque plateforme (son blog, ses versions) : seules comptent
+    les publications qui parlent d'elle sans venir d'elle."""
+    names = [n for n, t in taxonomy.TECHNOLOGIES.items() if t["type"] in ("Plateforme", "Bibliothèque")]
+    counts = Counter()
+    for a in articles:
+        own = {n for n in names if pattern_regex(taxonomy.TECHNOLOGIES[n]["pattern"]).search(a.source.name)}
+        counts.update(n for n in a.technologies or [] if n in names and n not in own)
+    total = sum(counts.values())
+    return [(name, n, n / total) for name, n in counts.most_common()]
+
+
 def overview(only_validated=False):
     query = Article.query.filter_by(is_relevant=True).filter(Article.status != "rejected")
     if only_validated:
@@ -116,5 +131,6 @@ def overview(only_validated=False):
         "technologies": technology_table(articles),
         "metrics": count_field(articles, "metrics"),
         "sectors": count_field(articles, "sectors"),
+        "voice": share_of_voice(articles),
         "rising": rising_terms(articles),
     }

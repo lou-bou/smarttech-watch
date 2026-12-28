@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from flask_login import UserMixin
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -9,6 +9,7 @@ ROLE_LABELS = {
     "professionnel_information": "Professionnel de l'information",
     "specialiste_domaine": "Spécialiste du domaine",
     "decideur_strategique": "Décideur stratégique",
+    "administrateur": "Administrateur",
 }
 
 STATUS_LABELS = {"pending": "En attente", "validated": "Validé", "rejected": "Rejeté"}
@@ -18,7 +19,23 @@ SOURCE_TYPES = {
     "arXiv": "API arXiv (requête)",
     "Crossref": "API Crossref (requête)",
     "Website": "Site web (scraping)",
+    "OpenAlex": "API OpenAlex (requête)",
+    "EuropePMC": "API Europe PMC (requête)",
+    "HackerNews": "API Hacker News (requête)",
+    "GitHub": "Versions GitHub (propriétaire/projet)",
+    "EPO": "Brevets européens (expression)",
+    "Sitemap": "Plan de site (adresse#mot)",
 }
+
+# Critères d'évaluation d'une source vus en cours (chapitre 2), notés de 0 à 5
+CRITERIA = {
+    "authority": "Autorité",
+    "freshness": "Dernière mise à jour",
+    "objectivity": "Objectivité",
+    "organisation": "Organisation",
+}
+
+NEED_LABELS = {"new": "Nouveau", "in_progress": "En cours", "answered": "Répondu", "decided": "Décision prise"}
 
 
 def now():
@@ -34,6 +51,7 @@ class User(UserMixin, db.Model):
     password_hash = db.Column(db.String(255), nullable=False)
     role = db.Column(db.String(50), nullable=False)
     newsletter = db.Column(db.Boolean, default=True, nullable=False)
+    is_active = db.Column(db.Boolean, default=True, nullable=False, server_default="1")
 
     def set_password(self, password):
         self.password_hash = generate_password_hash(password)
@@ -66,16 +84,34 @@ class Keyword(db.Model):
 class Source(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(150), nullable=False)
-    # URL, ou requête de recherche pour les sources de type arXiv et Crossref
+    # URL, ou requête de recherche pour les sources lues par une API
     url = db.Column(db.String(500), unique=True, nullable=False)
     source_type = db.Column(db.String(50), nullable=False)
-    # Critères du cours (chapitre 2) : autorité et objectivité, notées de 1 à 5
-    reliability = db.Column(db.Integer, default=3, nullable=False)
+    # Critères du cours (voir CRITERIA) ; vides tant que la source n'est pas évaluée
+    authority = db.Column(db.Integer)
+    freshness = db.Column(db.Integer)
+    objectivity = db.Column(db.Integer)
+    organisation = db.Column(db.Integer)
+    is_formal = db.Column(db.Boolean, default=False, nullable=False, server_default="0")
+    note = db.Column(db.String(500))
+    # Délai entre deux lectures automatiques, en heures
+    interval_hours = db.Column(db.Integer, default=1, nullable=False, server_default="1")
     is_active = db.Column(db.Boolean, default=True)
     last_checked = db.Column(db.DateTime)
     last_error = db.Column(db.String(300))
 
     articles = db.relationship("Article", backref="source")
+
+    @property
+    def reliability(self):
+        """Moyenne des quatre critères, ou None si la source n'est pas évaluée."""
+        values = [getattr(self, name) for name in CRITERIA]
+        return None if None in values else sum(values) / len(values)
+
+    def is_due(self):
+        """Vrai si le délai est écoulé (5 minutes de marge pour la planification)."""
+        return not self.last_checked or (
+            now() - self.last_checked >= timedelta(hours=self.interval_hours, minutes=-5))
 
 
 # 5. Articles collectés
@@ -165,6 +201,10 @@ class Report(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     title = db.Column(db.String(200), nullable=False)
     introduction = db.Column(db.Text)
+    opportunities = db.Column(db.Text)
+    threats = db.Column(db.Text)
+    recommendations = db.Column(db.Text)
+    scope = db.Column(db.String(200))  # thème ou secteur choisi ; vide : toute la veille
     period_start = db.Column(db.Date, nullable=False)
     period_end = db.Column(db.Date, nullable=False)
     created_at = db.Column(db.DateTime, default=now)
@@ -175,3 +215,32 @@ class Report(db.Model):
     sent_to = db.Column(db.Integer, default=0)
 
     created_by = db.relationship("User")
+
+
+# 9. Besoins de veille : point de départ et aboutissement du processus
+class Need(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    question = db.Column(db.String(300), nullable=False)
+    scope = db.Column(db.Text)
+    keywords = db.Column(db.String(300))
+    status = db.Column(db.String(20), default="new", nullable=False)
+    created_at = db.Column(db.DateTime, default=now)
+    created_by_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
+    answer = db.Column(db.Text)
+    answered_at = db.Column(db.DateTime)
+    handled_by_id = db.Column(db.Integer, db.ForeignKey("user.id"))
+    report_id = db.Column(db.Integer, db.ForeignKey("report.id"))
+    decision = db.Column(db.Text)
+    decided_at = db.Column(db.DateTime)
+
+    created_by = db.relationship("User", foreign_keys=[created_by_id])
+    handled_by = db.relationship("User", foreign_keys=[handled_by_id])
+    report = db.relationship("Report")
+
+    @property
+    def status_label(self):
+        return NEED_LABELS.get(self.status, self.status)
+
+    @property
+    def keyword_list(self):
+        return [k.strip() for k in (self.keywords or "").split(",") if k.strip()]

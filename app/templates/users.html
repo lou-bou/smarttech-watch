@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% import "_macros.html" as m with context %}
+{% block title %}Utilisateurs{% endblock %}
+{% block content %}
+<h1>Utilisateurs</h1>
+<p class="muted">Seul l'administrateur crée des comptes. Un compte désactivé ne peut plus se connecter ; son travail reste dans l'outil.</p>
+<div class="row g-4"><div class="col-xl-8"><section class="panel"><div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Compte</th><th>Rôle</th><th>Nouveau mot de passe</th><th></th></tr></thead><tbody>
+{% for u in users %}<tr class="{{ 'opacity-50' if not u.is_active }}"><td><strong>{{ u.username }}</strong><div class="meta">{{ u.email }}</div></td>
+<td>{% if u.id == current_user.id %}{{ ROLE_LABELS[u.role] }}{% else %}<form class="d-flex gap-2" method="post" action="{{ url_for('users.change_role', user_id=u.id) }}">{{ m.csrf() }}<select class="form-select form-select-sm" name="role" aria-label="Rôle de {{ u.username }}">{% for k, v in ROLE_LABELS.items() %}<option value="{{ k }}" {{ 'selected' if k == u.role }}>{{ v }}</option>{% endfor %}</select><button class="btn btn-sm btn-outline-secondary">Changer</button></form>{% endif %}</td>
+<td><form class="d-flex gap-2" method="post" action="{{ url_for('users.reset_password', user_id=u.id) }}">{{ m.csrf() }}<input class="form-control form-control-sm" type="password" name="password" minlength="{{ min_password }}" autocomplete="new-password" aria-label="Nouveau mot de passe de {{ u.username }}" required><button class="btn btn-sm btn-outline-secondary">Enregistrer</button></form></td>
+<td class="text-end">{% if u.id != current_user.id %}<form method="post" action="{{ url_for('users.toggle', user_id=u.id) }}">{{ m.csrf() }}<button class="btn btn-sm btn-outline-{{ 'danger' if u.is_active else 'success' }}">{{ 'Désactiver' if u.is_active else 'Activer' }}</button></form>{% endif %}</td></tr>{% endfor %}</tbody></table></div></section></div>
+<div class="col-xl-4"><form class="panel" method="post" action="{{ url_for('users.create') }}">{{ m.csrf() }}<h2>Créer un compte</h2>
+<label class="form-label" for="username">Nom d'utilisateur</label><input class="form-control mb-3" id="username" name="username" minlength="3" maxlength="100" autocomplete="off" required>
+<label class="form-label" for="email">E-mail</label><input class="form-control mb-3" id="email" name="email" type="email" maxlength="150" autocomplete="off" required>
+<label class="form-label" for="role">Rôle</label><select class="form-select mb-3" id="role" name="role">{% for k, v in ROLE_LABELS.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select>
+<label class="form-label" for="password">Mot de passe ({{ min_password }} caractères au moins)</label><input class="form-control mb-3" id="password" name="password" type="password" minlength="{{ min_password }}" autocomplete="new-password" required>
+<button class="btn btn-primary">Créer</button></form></div></div>
+{% endblock %}

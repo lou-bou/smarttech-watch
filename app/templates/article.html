@@ -3,7 +3,7 @@
 {% block content %}
 <p><a href="{{ url_for('articles.list_articles') }}">← Articles</a></p>
 <h1>{{ article.title }}</h1>
-<p class="meta">{{ m.theme(article.theme) }} · {{ article.source.name }} (fiabilité {{ article.source.reliability }}/5) · {{ article.published_at|date_fr }} · {{ m.status(article) }}</p>
+<p class="meta">{{ m.theme(article.theme) }} · {{ article.source.name }} ({{ 'source formelle' if article.source.is_formal else 'source informelle' }}{% if article.source.reliability is not none %}, fiabilité {{ '%.1f'|format(article.source.reliability)|replace('.', ',') }}/5{% endif %}) · {{ article.published_at|date_fr }} · {{ m.status(article) }}</p>
 <div class="row g-4">
   <div class="col-lg-8">
     <section class="panel mb-4"><h2>Résumé automatique</h2>{% if article.summary %}<p class="prose">{{ article.summary }}</p>{% else %}<p class="muted">La source ne fournit que le titre : ouvrez l'article pour le lire.</p>{% endif %}

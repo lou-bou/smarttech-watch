@@ -23,10 +23,9 @@ def login():
         return redirect(url_for("main.dashboard"))
     if request.method == "POST":
         user = User.query.filter_by(username=request.form.get("username", "").strip()).first()
-        if user and user.check_password(request.form.get("password", "")):
-            login_user(user)
+        if user and user.check_password(request.form.get("password", "")) and login_user(user):
             return redirect(_safe_next(request.args.get("next")) or url_for("main.dashboard"))
-        flash("Nom d'utilisateur ou mot de passe incorrect.", "danger")
+        flash("Nom d'utilisateur ou mot de passe incorrect, ou compte désactivé.", "danger")
     return render_template("login.html")
 
 

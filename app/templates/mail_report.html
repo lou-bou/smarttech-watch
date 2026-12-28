@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="fr"><body style="font-family:Arial,sans-serif;color:#18212f;max-width:640px">
 <h1 style="color:#14366b;font-size:22px">{{ report.title }}</h1><p>Période du {{ report.period_start|date_fr }} au {{ report.period_end|date_fr }}. Version PDF en pièce jointe.</p>
-{% if report.introduction %}<p>{{ report.introduction }}</p>{% endif %}
+{% for label, content in texts %}<h2 style="color:#14366b;font-size:17px">{{ label }}</h2><p style="white-space:pre-line">{{ content }}</p>{% endfor %}
 {% for s in report.payload.sections %}<h2 style="color:#14366b;font-size:17px">{{ s.theme }}</h2>{% for a in s.articles %}<p><a href="{{ a.url }}"><strong>{{ a.title }}</strong></a><br><small>{{ a.source }}, {{ a.date }}</small><br>{{ a.summary }}{% if a.note %}<br><em>Avis du spécialiste : {{ a.note }}</em>{% endif %}</p>{% endfor %}{% endfor %}
 </body></html>

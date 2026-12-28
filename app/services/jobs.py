@@ -1,4 +1,4 @@
-"""Exécution en arrière-plan : bouton de collecte et planification quotidienne."""
+"""Exécution en arrière-plan : bouton de collecte et planification horaire."""
 import threading
 
 from apscheduler.schedulers.background import BackgroundScheduler
@@ -49,7 +49,7 @@ def start_scheduler(app):
             run.finished_at, run.errors = now(), ["Collecte interrompue par un arrêt de l'application"]
         db.session.commit()
     scheduler = BackgroundScheduler(daemon=True)
-    scheduler.add_job(start_collection, "cron", hour=app.config["COLLECT_HOUR"],
+    scheduler.add_job(start_collection, "cron", hour=f"*/{app.config['COLLECT_EVERY']}", minute=0,
                       args=[app, "planifié"], misfire_grace_time=3600, coalesce=True)
     scheduler.start()
     app.extensions["scheduler"] = scheduler

@@ -94,7 +94,8 @@ def test_source_en_panne_n_arrete_pas_les_autres(app, monkeypatch):
     assert len(run.errors) == Source.query.filter_by(source_type="Website").count()
 
 
-PAGES = ["/", "/articles/", "/analysis/", "/reports/", "/alerts/", "/sources/", "/themes/", "/articles/export.csv"]
+PAGES = ["/", "/articles/", "/analysis/", "/reports/", "/alerts/", "/sources/", "/themes/", "/articles/export.csv",
+         "/needs/", "/users/"]
 
 
 @pytest.mark.parametrize("path", PAGES)
@@ -104,7 +105,8 @@ def test_connexion_obligatoire(app, path):
 
 
 @pytest.mark.parametrize("user,refused", [
-    ("information", {"/themes/"}), ("specialiste", {"/sources/"}), ("decideur", {"/sources/", "/themes/"})])
+    ("information", {"/themes/", "/users/"}), ("specialiste", {"/sources/", "/users/"}),
+    ("decideur", {"/sources/", "/themes/", "/users/"}), ("admin", {"/sources/", "/themes/", "/needs/"})])
 def test_pages_par_role(login, make_article, user, refused):
     make_article(status="validated", technologies=["SDV"], metrics=["FID"], sectors=["Santé"])
     client = login(user)
@@ -114,7 +116,8 @@ def test_pages_par_role(login, make_article, user, refused):
 
 @pytest.mark.parametrize("user,path", [
     ("decideur", "/articles/collect"), ("decideur", "/articles/classify"), ("decideur", "/reports/create"),
-    ("information", "/articles/classify"), ("specialiste", "/articles/collect"), ("specialiste", "/sources/add")])
+    ("information", "/articles/classify"), ("specialiste", "/articles/collect"), ("specialiste", "/sources/add"),
+    ("specialiste", "/users/create"), ("information", "/needs/create"), ("admin", "/reports/create")])
 def test_actions_refusees(login, user, path):
     assert login(user).post(path).status_code == 403
 

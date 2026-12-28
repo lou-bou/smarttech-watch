@@ -3,7 +3,7 @@ from sqlalchemy import func
 
 from app import db
 from app.decorators import roles_required
-from app.models import SOURCE_TYPES, Article, CollectionRun, Source
+from app.models import CRITERIA, SOURCE_TYPES, Article, CollectionRun, Source
 from app.services.collector import CollectError, check_public_url
 
 sources = Blueprint("sources", __name__)
@@ -16,7 +16,7 @@ def list_sources():
               db.session.query(Article.source_id, func.count(), func.sum(Article.is_relevant.cast(db.Integer)))
               .group_by(Article.source_id)}
     return render_template(
-        "sources.html", types=SOURCE_TYPES, counts=counts,
+        "sources.html", types=SOURCE_TYPES, criteria=CRITERIA, counts=counts,
         sources=Source.query.order_by(Source.is_active.desc(), Source.name).all(),
         runs=CollectionRun.query.order_by(CollectionRun.id.desc()).limit(8).all())
 
@@ -27,7 +27,7 @@ def add_source():
     name = request.form.get("name", "").strip()[:150]
     url = request.form.get("url", "").strip()[:500]
     source_type = request.form.get("source_type", "")
-    reliability = min(5, max(1, request.form.get("reliability", 3, type=int)))
+    scores = {c: min(5, max(0, request.form.get(c, 3, type=int))) for c in CRITERIA}
 
     if not name or not url or source_type not in SOURCE_TYPES:
         flash("Veuillez remplir correctement tous les champs.", "danger")
@@ -35,9 +35,11 @@ def add_source():
         flash("Cette source existe déjà.", "warning")
     else:
         try:
-            if source_type in ("RSS", "Website"):
+            if source_type in ("RSS", "Website", "Sitemap"):
                 check_public_url(url)
-            db.session.add(Source(name=name, url=url, source_type=source_type, reliability=reliability))
+            db.session.add(Source(name=name, url=url, source_type=source_type, **scores,
+                                  is_formal=request.form.get("is_formal") == "1",
+                                  interval_hours=1 if source_type in ("RSS", "GitHub", "HackerNews") else 24))
             db.session.commit()
             flash("Source ajoutée. Elle sera lue à la prochaine collecte.", "success")
         except CollectError as e:

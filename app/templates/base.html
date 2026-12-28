@@ -22,6 +22,7 @@
       <ul class="navbar-nav me-auto">
         {{ link('main.dashboard', 'Tableau de bord') }}
         {% if current_user.role == 'professionnel_information' %}{{ link('sources.list_sources', 'Sources') }}{% endif %}
+        {% if current_user.role != 'administrateur' %}<li class="nav-item"><a class="nav-link text-nowrap {{ 'active' if request.blueprint == 'needs' }}" href="{{ url_for('needs.list_needs') }}">Besoins{% if open_needs %} <span class="badge text-bg-light">{{ open_needs }}</span>{% endif %}</a></li>{% else %}{{ link('users.list_users', 'Utilisateurs') }}{% endif %}
         {{ link('articles.list_articles', 'Articles') }}
         {% if current_user.role == 'specialiste_domaine' %}{{ link('themes.list_themes', 'Thèmes') }}{% endif %}
         {{ link('analysis.analyze', 'Analyse') }}

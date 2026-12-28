@@ -5,8 +5,9 @@ from flask_login import current_user, login_required
 
 from app import db
 from app.decorators import roles_required
-from app.models import Article, Report, User
-from app.services.reporting import create_report, default_period, render_pdf, send_newsletter
+from app.models import Article, Report, Theme, User
+from app.services.taxonomy import SECTORS
+from app.services.reporting import TEXTS, report_texts, create_report, default_period, render_pdf, send_newsletter
 
 reports = Blueprint("reports", __name__)
 
@@ -19,7 +20,8 @@ def list_reports():
         "reports.html", start=start, end=end,
         reports=Report.query.order_by(Report.id.desc()).all(),
         validated=Article.query.filter_by(status="validated").count(),
-        subscribers=User.query.filter_by(newsletter=True).count())
+        subscribers=User.query.filter_by(newsletter=True, is_active=True).count(),
+        themes=Theme.query.order_by(Theme.id).all(), sectors=SECTORS, texts=TEXTS)
 
 
 @reports.route("/create", methods=["POST"])
@@ -34,9 +36,13 @@ def create():
         flash("Choisissez une période valide.", "danger")
         return redirect(url_for("reports.list_reports"))
     title = request.form.get("title", "").strip()[:200] or f"Bulletin de veille du {end:%d/%m/%Y}"
-    report = create_report(title, request.form.get("introduction", "").strip()[:3000], start, end, current_user)
+    theme_id, sector = request.form.get("theme_id", type=int), request.form.get("sector")
+    report = create_report(
+        title, {name: request.form.get(name, "").strip()[:3000] or None for name in TEXTS}, start, end, current_user,
+        theme=db.session.get(Theme, theme_id) if theme_id else None,
+        sector=sector if sector in SECTORS else None)
     if not report:
-        flash("Aucun article validé sur cette période. Validez d'abord des articles.", "warning")
+        flash("Aucun article validé pour cette période et ce périmètre. Validez d'abord des articles.", "warning")
         return redirect(url_for("reports.list_reports"))
     flash("Bulletin créé.", "success")
     return redirect(url_for("reports.show", report_id=report.id))
@@ -45,7 +51,8 @@ def create():
 @reports.route("/<int:report_id>")
 @login_required
 def show(report_id):
-    return render_template("report.html", report=db.get_or_404(Report, report_id))
+    report = db.get_or_404(Report, report_id)
+    return render_template("report.html", report=report, texts=report_texts(report))
 
 
 @reports.route("/<int:report_id>.pdf")

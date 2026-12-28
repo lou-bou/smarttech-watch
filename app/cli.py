@@ -6,7 +6,7 @@ from datetime import datetime
 import click
 
 from app import db
-from app.models import AlertRule, Article, Keyword, Source, Theme, User
+from app.models import CRITERIA, AlertRule, Article, Keyword, Source, Theme, User
 from app.services import taxonomy
 from app.services.text import clean_html, title_key
 
@@ -14,6 +14,7 @@ USERS = [
     ("information", "information@smarttech.example", "Info123!", "professionnel_information"),
     ("specialiste", "specialiste@smarttech.example", "Spec123!", "specialiste_domaine"),
     ("decideur", "decideur@smarttech.example", "Dec123!", "decideur_strategique"),
+    ("admin", "admin@smarttech.example", "Admin123!", "administrateur"),
 ]
 
 RULES = [
@@ -24,6 +25,28 @@ RULES = [
     ("decideur", "Plateformes : Gretel, MOSTLY AI, YData", "Gretel, MOSTLY AI, YData", True),
     ("decideur", "Banque et assurance", "bank, banking, insurance, fraud", False),
 ]
+
+
+def seed_sources():
+    """Ajoute les sources de départ et met à jour celles d'une version précédente.
+
+    Une source déjà évaluée n'est plus modifiée : les choix faits dans l'interface restent."""
+    for data in taxonomy.SOURCES + taxonomy.RETIRED:
+        retired = data in taxonomy.RETIRED
+        source = Source.query.filter(Source.url.in_([data["url"], *data.get("was", [])])).first()
+        if source and source.reliability is not None or (retired and not source):
+            continue
+        if not source:
+            source = Source(is_active=True)
+            db.session.add(source)
+        source.name, source.url = data["name"], data["url"]
+        source.source_type = data.get("type", source.source_type)
+        for criterion, value in zip(CRITERIA, data["scores"]):
+            setattr(source, criterion, value)
+        source.is_formal, source.note = data["formal"], data.get("note")
+        source.interval_hours = data.get("hours", 24)
+        if retired:
+            source.is_active, source.last_error = False, None
 
 
 def seed():
@@ -37,9 +60,7 @@ def seed():
         if not Theme.query.filter_by(name=name).first():
             db.session.add(Theme(name=name, description=data["description"], keywords=[
                 Keyword(word=w, weight=p) for w, p in data["keywords"].items()]))
-    for name, source_type, url, reliability in taxonomy.SOURCES:
-        if not Source.query.filter_by(url=url).first():
-            db.session.add(Source(name=name, source_type=source_type, url=url, reliability=reliability))
+    seed_sources()
     db.session.flush()
     for username, label, terms, by_email in RULES:
         user = User.query.filter_by(username=username).first()

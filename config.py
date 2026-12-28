@@ -30,9 +30,9 @@ class Config:
     # Un article dont le score de pertinence est sous ce seuil est masqué (hors sujet)
     RELEVANCE_THRESHOLD = 0.40
 
-    # Collecte automatique quotidienne (heure locale)
+    # Collecte automatique, à chaque heure pleine. Chaque source garde son propre délai de lecture
     SCHEDULER_ENABLED = os.environ.get("SCHEDULER", "1") == "1"
-    COLLECT_HOUR = int(os.environ.get("COLLECT_HOUR", "7"))
+    COLLECT_EVERY = min(24, max(1, int(os.environ.get("COLLECT_EVERY", "1"))))  # en heures
     COLLECT_IN_BACKGROUND = True
 
     # Diffusion par e-mail. Sans SMTP_HOST, les messages sont écrits dans data/outbox

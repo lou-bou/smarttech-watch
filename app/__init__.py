@@ -39,16 +39,19 @@ def create_app(config=Config):
 
     @login_manager.user_loader
     def load_user(user_id):
-        return db.session.get(models.User, int(user_id))
+        user = db.session.get(models.User, int(user_id))
+        return user if user and user.is_active else None  # un compte désactivé perd sa session
 
     from app.routes.alerts import alerts
     from app.routes.analysis import analysis
     from app.routes.articles import articles
     from app.routes.auth import auth
     from app.routes.main import main
+    from app.routes.needs import count_waiting, needs
     from app.routes.reports import reports
     from app.routes.sources import sources
     from app.routes.themes import themes
+    from app.routes.users import users
 
     app.register_blueprint(main)
     app.register_blueprint(auth)
@@ -58,21 +61,25 @@ def create_app(config=Config):
     app.register_blueprint(themes, url_prefix="/themes")
     app.register_blueprint(reports, url_prefix="/reports")
     app.register_blueprint(alerts, url_prefix="/alerts")
+    app.register_blueprint(needs, url_prefix="/needs")
+    app.register_blueprint(users, url_prefix="/users")
 
     with app.app_context():
-        db.create_all()
+        from app.schema import upgrade_schema
+        upgrade_schema()
 
     from app.cli import register_cli
     register_cli(app)
 
     @app.context_processor
     def inject_globals():
-        unread = 0
+        unread = open_needs = 0
         if current_user and current_user.is_authenticated:  # None hors requête (collecte)
             unread = models.Alert.query.filter_by(
                 user_id=current_user.id, is_read=False
             ).count()
-        return {"unread_alerts": unread, "ROLE_LABELS": models.ROLE_LABELS}
+            open_needs = count_waiting(current_user)
+        return {"unread_alerts": unread, "open_needs": open_needs, "ROLE_LABELS": models.ROLE_LABELS}
 
     @app.template_filter("date_fr")
     def date_fr(value, fmt="%d/%m/%Y"):

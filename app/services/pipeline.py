@@ -38,7 +38,9 @@ def classify_all():
 
 
 def _host(source):
-    return urlparse(source.url).hostname or source.source_type  # requête d'API : un hôte par type
+    if source.source_type not in ("RSS", "Website", "Sitemap"):
+        return source.source_type
+    return urlparse(source.url).hostname
 
 
 def fetch_all(sources, known_urls):
@@ -82,6 +84,8 @@ def run_collection(trigger="manuel", run_id=None):
         known_titles = {t for (t,) in db.session.query(Article.title_key)}
 
         sources = Source.query.filter_by(is_active=True).order_by(Source.id).all()
+        if run.trigger == "planifié":  # la collecte manuelle, elle, lit tout
+            sources = [s for s in sources if s.is_due()]
         results = fetch_all(sources, known_urls)
         for source in sources:
             items, reason = results[source.id]

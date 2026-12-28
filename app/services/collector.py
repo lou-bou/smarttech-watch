@@ -1,9 +1,10 @@
-"""Collecte automatisée : flux RSS/Atom, API arXiv et Crossref, scraping de sites."""
+"""Collecte automatisée : flux RSS/Atom, API publiques, plans de site et scraping."""
 import ipaddress
 import re
 import socket
 import time
-from datetime import datetime
+from datetime import datetime, timedelta
+from html import unescape
 from urllib.parse import urljoin, urlparse
 from urllib.robotparser import RobotFileParser
 
@@ -11,13 +12,20 @@ import feedparser
 import requests
 from bs4 import BeautifulSoup
 
-from app.services.text import clean_html, clean_release_notes
+from app.services.text import clean_html, clean_release_notes, is_maintenance
 
 USER_AGENT = "SmartTechWatch/2.0 (projet universitaire de veille)"
 TIMEOUT = 30
 MAX_ITEMS = 100
 MAX_ARXIV = 300  # assez pour couvrir environ un an de publications
 MAX_PAGES = 12  # nouvelles pages lues par site et par collecte
+MAX_PATENTS = 25  # résumés de brevets lus par collecte
+HISTORY_DAYS = 365  # profondeur des recherches par date
+PATENT_WEEKS = 26
+
+# Titres de brevets qui parlent d'images ou de signaux, loin des données structurées
+PATENT_EXCLUDED = ("image|visual|video|radiolog|speech|voice|asr|pose|keypoint|radar|sensor|"
+                   "spectral|navigation|surveillance")
 
 
 class CollectError(Exception):
@@ -38,17 +46,17 @@ def check_public_url(url):
             raise CollectError("Adresse interne refusée")
 
 
-def fetch(url, **kwargs):
+def fetch(url, accept="*/*", **kwargs):
+    headers = {"User-Agent": USER_AGENT, "Accept": accept}
     for attempt in range(3):
         check_public_url(url)
-        response = requests.get(url, headers={"User-Agent": USER_AGENT}, timeout=TIMEOUT,
+        response = requests.get(url, headers=headers, timeout=TIMEOUT,
                                 allow_redirects=False, **kwargs)
         hops = 0
         while response.is_redirect and hops < 5:
             target = urljoin(response.url, response.headers["Location"])
             check_public_url(target)
-            response = requests.get(target, headers={"User-Agent": USER_AGENT},
-                                    timeout=TIMEOUT, allow_redirects=False)
+            response = requests.get(target, headers=headers, timeout=TIMEOUT, allow_redirects=False)
             hops += 1
         if response.status_code in (429, 503) and attempt < 2:
             time.sleep(5 * (attempt + 1))
@@ -77,19 +85,36 @@ def _entries(content, limit=MAX_ITEMS):
 
 
 def collect_rss(source, _known):
-    is_github = "github.com/" in source.url
-    project = source.name.split(":")[-1].strip()
     for entry in _entries(fetch(source.url).content):
-        title = clean_html(entry.get("title"))
         body = entry.get("content", [{}])[0].get("value") or entry.get("summary")
         description = clean_html(body)
-        if is_github:  # une version s'appelle souvent juste "v1.2.0"
-            title = f"{project} : nouvelle version {title}"
-            description = clean_release_notes(description)
         if "news.google.com" in source.url:
             description = ""  # Google News ne répète que le titre
-        yield {"title": title, "url": entry.get("link", ""), "description": description[:5000],
-               "published_at": _date(entry)}
+        yield {"title": clean_html(entry.get("title")), "url": entry.get("link", ""),
+               "description": description[:5000], "published_at": _date(entry)}
+
+
+def _iso(value):
+    """Date ISO, avec ou sans heure ; None si elle est absente, illisible ou dans le futur."""
+    try:
+        parsed = datetime.fromisoformat((value or "")[:10])
+    except ValueError:
+        return None
+    return parsed if parsed <= datetime.now() else None
+
+
+def collect_github(source, _known):
+    """Versions publiées d'un projet, sans les préversions ni la simple maintenance."""
+    if not re.fullmatch(r"[\w.-]+/[\w.-]+", source.url):
+        raise CollectError("Indiquez le projet sous la forme propriétaire/projet")
+    project = source.name.split(":")[-1].strip()
+    for release in fetch(f"https://api.github.com/repos/{source.url}/releases", params={"per_page": 30}).json():
+        name, body = release.get("name") or release["tag_name"], release.get("body") or ""
+        if (release["draft"] or release["prerelease"] or is_maintenance(body)
+                or re.search(r"\d[.-]?(?:rc|dev|alpha|beta|a|b)\d*$", release["tag_name"], re.I)):
+            continue
+        yield {"title": f"{project} : nouvelle version {name}", "url": release["html_url"],
+               "description": clean_release_notes(body)[:5000], "published_at": _iso(release["published_at"])}
 
 
 def collect_arxiv(source, _known):
@@ -103,8 +128,8 @@ def collect_arxiv(source, _known):
 
 def collect_crossref(source, _known):
     items = fetch("https://api.crossref.org/works", params={
-        "query": source.url, "rows": 60, "sort": "relevance",
-        "filter": f"from-pub-date:{datetime.now().year - 1},type:journal-article",
+        "query.title": source.url, "rows": 60, "sort": "relevance",
+        "filter": f"from-pub-date:{datetime.now().year - 1},type:journal-article,has-abstract:1",
         "select": "title,URL,abstract,issued"}).json()["message"]["items"]
     for item in items:
         parts = (item.get("issued", {}).get("date-parts") or [[None]])[0]
@@ -116,6 +141,87 @@ def collect_crossref(source, _known):
         yield {"title": clean_html((item.get("title") or [""])[0]), "url": item.get("URL", ""),
                "description": re.sub(r"^Abstract\s+", "", clean_html(item.get("abstract"))),
                "published_at": published}
+
+
+def collect_openalex(source, _known):
+    today = datetime.now().date()
+    items = fetch("https://api.openalex.org/works", params={
+        "filter": f"title_and_abstract.search:{source.url.replace(',', ' ')},"
+                  f"from_publication_date:{today - timedelta(days=HISTORY_DAYS)},to_publication_date:{today},"
+                  "type:article,primary_location.source.type:journal|conference",
+        "sort": "publication_date:desc", "per-page": 100,
+        "select": "id,doi,title,publication_date,abstract_inverted_index"}).json()["results"]
+    for item in items:
+        # OpenAlex fournit le résumé sous forme d'index {mot: [positions]}
+        words = {i: w for w, places in (item["abstract_inverted_index"] or {}).items() for i in places}
+        abstract = clean_html(" ".join(words[i] for i in sorted(words)))
+        yield {"title": clean_html(item["title"]), "url": item["doi"] or item["id"],
+               "description": re.sub(r"^Abstract\s+", "", abstract)[:5000],
+               "published_at": _iso(item["publication_date"])}
+
+
+def collect_europepmc(source, _known):
+    today = datetime.now().date()
+    items = fetch("https://www.ebi.ac.uk/europepmc/webservices/rest/search", params={
+        "query": f"({source.url}) AND FIRST_PDATE:[{today - timedelta(days=HISTORY_DAYS)} TO {today}] sort_date:y",
+        "format": "json", "resultType": "core", "pageSize": 100}).json()["resultList"]["result"]
+    for item in items:
+        url = (f"https://doi.org/{item['doi']}" if item.get("doi")
+               else f"https://europepmc.org/article/{item['source']}/{item['id']}")
+        yield {"title": clean_html(item.get("title")).rstrip("."), "url": url,
+               "description": clean_html(item.get("abstractText"))[:5000],
+               "published_at": _iso(item.get("firstPublicationDate"))}
+
+
+def collect_hackernews(source, _known):
+    hits = fetch("https://hn.algolia.com/api/v1/search_by_date", params={
+        "query": source.url, "tags": "story", "hitsPerPage": 50,
+        "restrictSearchableAttributes": "title"}).json()["hits"]
+    for hit in hits:
+        discussion = f"https://news.ycombinator.com/item?id={hit['objectID']}"
+        yield {"title": clean_html(hit["title"]), "url": hit.get("url") or discussion,
+               "description": clean_html(hit.get("story_text"))[:5000], "published_at": _iso(hit["created_at"])}
+
+
+def _patent_query(expression, today=None):
+    """Requête SPARQL. L'OEB publie le mercredi : la liste des dates évite une recherche trop lente."""
+    if re.search(r'["\\{}\n]', expression):
+        raise CollectError("Expression refusée : guillemets, accolades et barres inverses interdits")
+    today = today or datetime.now().date()
+    wednesday = today - timedelta(days=(today.weekday() - 2) % 7)
+    days = " ".join(f'"{wednesday - timedelta(weeks=i)}"^^xsd:date' for i in range(PATENT_WEEKS))
+    return f"""PREFIX patent: <http://data.epo.org/linked-data/def/patent/>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+SELECT DISTINCT ?p ?t ?d WHERE {{ VALUES ?d {{ {days} }}
+  ?p patent:publicationDate ?d ;
+     patent:publicationAuthority <http://data.epo.org/linked-data/id/st3/EP> ;
+     patent:titleOfInvention ?t .
+  FILTER(LANG(?t)="en")
+  FILTER(REGEX(STR(?t),"{expression}","i"))
+  FILTER(!REGEX(STR(?t),"{PATENT_EXCLUDED}","i")) }} ORDER BY DESC(?d) LIMIT 100"""
+
+
+def collect_epo(source, known):
+    response = fetch("https://data.epo.org/linked-data/query", params={"query": _patent_query(source.url)},
+                     accept="application/sparql-results+json")
+    read = 0
+    for row in response.json()["results"]["bindings"]:
+        found = re.search(r"/publication/EP/(\d+)/(\w+)/", row["p"]["value"])
+        if not found:
+            continue
+        url = f"https://patents.google.com/patent/EP{found[1]}{found[2]}/en"
+        if url in known or read >= MAX_PATENTS:
+            continue
+        read += 1
+        abstract = ""  # l'OEB ne donne que le titre : le résumé vient de la page publique du brevet
+        try:
+            time.sleep(1)
+            tag = BeautifulSoup(fetch_html(url), "html.parser").find("meta", attrs={"name": "DC.description"})
+            abstract = clean_html(tag.get("content")) if tag else ""
+        except requests.RequestException:
+            pass  # page pas encore en ligne : le titre suffit
+        yield {"title": f"Brevet : {row['t']['value'].strip().capitalize()}", "url": url,
+               "description": abstract[:5000], "published_at": _iso(row["d"]["value"])}
 
 
 def _robots(url):
@@ -179,14 +285,8 @@ def parse_page(html):
             "content": content, "published_at": published}
 
 
-def collect_website(source, known):
-    robots = _robots(source.url)
-    if not robots.can_fetch(USER_AGENT, source.url):
-        raise CollectError("Collecte interdite par le robots.txt du site")
-    links = find_article_links(fetch_html(source.url), source.url)
-    if not links:
-        raise CollectError("Aucun lien d'article trouvé sur cette page")
-    fresh = [u for u in links if u not in known and robots.can_fetch(USER_AGENT, u)]
+def _read_pages(urls, known, robots):
+    fresh = [u for u in urls if u not in known and robots.can_fetch(USER_AGENT, u)]
     for url in fresh[:MAX_PAGES]:
         time.sleep(0.5)  # politesse envers le site
         try:
@@ -195,8 +295,40 @@ def collect_website(source, known):
             continue
 
 
-COLLECTORS = {"RSS": collect_rss, "arXiv": collect_arxiv,
-              "Crossref": collect_crossref, "Website": collect_website}
+def collect_website(source, known):
+    robots = _robots(source.url)
+    if not robots.can_fetch(USER_AGENT, source.url):
+        raise CollectError("Collecte interdite par le robots.txt du site")
+    links = find_article_links(fetch_html(source.url), source.url)
+    if not links:
+        raise CollectError("Aucun lien d'article trouvé sur cette page")
+    yield from _read_pages(links, known, robots)
+
+
+_LOC = re.compile(r"<loc>\s*([^<\s]+)\s*</loc>")
+
+
+def collect_sitemap(source, known):
+    """Pages d'un plan de site dont l'adresse contient le mot donné après « # »."""
+    address, _, word = source.url.partition("#")
+    if not word:
+        raise CollectError("Ajoutez #mot à la fin de l'adresse du plan de site")
+    robots = _robots(address)
+    if not robots.can_fetch(USER_AGENT, address):
+        raise CollectError("Collecte interdite par le robots.txt du site")
+    host, content = urlparse(address).hostname, fetch(address).text
+    links = _LOC.findall(content)
+    if "<sitemapindex" in content:  # le plan est découpé en plusieurs fichiers
+        links = [u for part in links[:10] if urlparse(part).hostname == host
+                 for u in _LOC.findall(fetch(unescape(part)).text)]
+    yield from _read_pages([u for u in links if word in u and urlparse(u).hostname == host
+                            and not u.lower().endswith(".pdf")], known, robots)
+
+
+COLLECTORS = {"RSS": collect_rss, "arXiv": collect_arxiv, "Crossref": collect_crossref,
+              "OpenAlex": collect_openalex, "EuropePMC": collect_europepmc,
+              "HackerNews": collect_hackernews, "GitHub": collect_github, "EPO": collect_epo,
+              "Website": collect_website, "Sitemap": collect_sitemap}
 
 
 def collect_source(source, known_urls):

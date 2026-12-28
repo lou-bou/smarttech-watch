@@ -31,6 +31,7 @@ THEMES = {
             "privacy": 2, "fidelity": 2, "anonymization": 2, "anonymisation": 2,
             "anonymized": 2, "k-anonymity": 2, "statistical similarity": 2,
             "gdpr": 2, "personal data": 2, "memorization": 1, "utility": 1, "leakage": 1,
+            "fairness": 2, "benchmark": 1, "evaluation": 1, "quality": 1,
         },
     },
     "Cas d'usage sectoriels": {
@@ -43,7 +44,8 @@ THEMES = {
             "healthcare": 2, "patient": 2, "hospital": 2, "medical": 2, "bank": 2,
             "banking": 2, "financial services": 2, "fraud detection": 2, "fraud": 2,
             "insurance": 2, "insurer": 2, "telecom": 2, "case study": 1, "regulated": 1,
-            "finance": 2, "health": 2, "telco": 2, "5g": 2,
+            "finance": 2, "health": 2, "telco": 2, "5g": 2, "cancer": 2, "oncology": 2,
+            "radiology": 2, "medicine": 2, "cohort": 1, "actuary": 2, "actuarial": 2,
         },
     },
     "Data Augmentation": {
@@ -58,6 +60,8 @@ THEMES = {
         },
     },
 }
+
+GENERAL_THEME = "Génération à grande échelle"
 
 # Au moins un de ces termes (ou une technologie surveillée) doit apparaître pour qu'un
 # article soit dans le sujet. "\w*" couvre pluriels et variantes.
@@ -81,7 +85,9 @@ TECHNOLOGIES = {
     "SDV": {"pattern": r"sdv|synthetic data vault|datacebo", "type": "Bibliothèque", "strong": True},
     "Tonic.ai": {"pattern": r"tonic(?:\.ai|[ -]ai)", "type": "Plateforme", "strong": True},
     "Synthcity": {"pattern": r"synthcity", "type": "Bibliothèque", "strong": True},
-    "NVIDIA NeMo / Nemotron": {"pattern": r"nemotron|nemo (?:data designer|curator|safe synthesizer)", "type": "Plateforme", "strong": False},
+    "NVIDIA NeMo": {"pattern": r"nemo (?:data designer|safe synthesizer)", "type": "Plateforme", "strong": True},
+    "NVIDIA Nemotron": {"pattern": r"nemotron", "type": "Plateforme", "strong": False},
+    "Syntho": {"pattern": r"syntho", "type": "Plateforme", "strong": True},
     "CTGAN / TVAE": {"pattern": r"ctgan|tvae|ctab-gan\+?|tablegan", "type": "GAN tabulaire", "strong": True},
     "GAN": {"pattern": r"w?gans?|generative adversarial networks?", "type": "Algorithme", "strong": False},
     "Modèles de diffusion": {"pattern": r"diffusion[ -](?:based )?(?:probabilistic )?models?|tabddpm|tabsyn|latent diffusion|tabular diffusion|flow matching", "type": "Algorithme", "strong": False},
@@ -122,30 +128,87 @@ diffusion model for tabular structured data variational autoencoder large langua
 synthetic data quality evaluation benchmark synthetic time series relational database test data
 """
 
+# Notes de 0 à 5 selon les quatre critères du cours (chapitre 2) :
+# (autorité, dernière mise à jour, objectivité, organisation de l'information)
+_ARXIV = {"type": "arXiv", "scores": (4, 5, 4, 5), "formal": True, "hours": 6}
+_GOOGLE = "https://news.google.com/rss/search?q=%22synthetic+data%22+"
+_LOCALE = "&hl=en-US&gl=US&ceid=US:en"
+
+# "hours" : délai entre deux lectures automatiques. "was" : anciennes adresses de la source.
 SOURCES = [
-    # nom, type, URL ou requête, fiabilité
-    ("arXiv : données tabulaires synthétiques", "arXiv",
-     '(abs:"synthetic data" OR abs:"synthetic tabular") AND abs:tabular', 5),
-    ("arXiv : confidentialité des données synthétiques", "arXiv",
-     'abs:"synthetic data" AND (abs:privacy OR abs:"membership inference" OR abs:"re-identification")', 5),
-    ("arXiv : secteurs régulés", "arXiv",
-     'abs:"synthetic data" AND (abs:healthcare OR abs:patient OR abs:banking OR abs:insurance OR abs:telecom OR abs:fraud)', 5),
-    ("arXiv : data augmentation", "arXiv",
-     'ti:"data augmentation" OR (abs:"data augmentation" AND abs:tabular)', 5),
-    ("Crossref : synthetic tabular data", "Crossref", "synthetic tabular data generation privacy", 4),
-    ("GitHub : SDV", "RSS", "https://github.com/sdv-dev/SDV/releases.atom", 5),
-    ("GitHub : MOSTLY AI", "RSS", "https://github.com/mostly-ai/mostlyai/releases.atom", 5),
-    ("GitHub : YData Synthetic", "RSS", "https://github.com/ydataai/ydata-synthetic/releases.atom", 5),
-    ("GitHub : Gretel Synthetics", "RSS", "https://github.com/gretelai/gretel-synthetics/releases.atom", 5),
-    ("Google News : plateformes", "RSS",
-     "https://news.google.com/rss/search?q=%22synthetic+data%22+(Gretel+OR+%22MOSTLY+AI%22+OR+YData+OR+Tonic.ai+OR+NVIDIA)&hl=en-US&gl=US&ceid=US:en", 3),
-    ("Google News : banque et assurance", "RSS",
-     "https://news.google.com/rss/search?q=%22synthetic+data%22+(bank+OR+insurance+OR+fraud)&hl=en-US&gl=US&ceid=US:en", 3),
-    ("Google News : santé", "RSS",
-     "https://news.google.com/rss/search?q=%22synthetic+data%22+(healthcare+OR+patient+OR+clinical)&hl=en-US&gl=US&ceid=US:en", 3),
-    ("Google News : télécoms", "RSS",
-     "https://news.google.com/rss/search?q=%22synthetic+data%22+(telecom+OR+5G+OR+operator)&hl=en-US&gl=US&ceid=US:en", 3),
-    ("Blog MOSTLY AI", "Website", "https://mostly.ai/blog", 3),
-    ("Blog DataCebo (SDV)", "Website", "https://datacebo.com/blog/", 3),
-    ("Blog Tonic.ai", "Website", "https://www.tonic.ai/blog", 3),
+    {**_ARXIV, "name": "arXiv : données tabulaires synthétiques",
+     "url": '(abs:"synthetic data" OR abs:"synthetic tabular") AND abs:tabular'},
+    {**_ARXIV, "name": "arXiv : confidentialité des données synthétiques",
+     "url": 'abs:"synthetic data" AND (abs:privacy OR abs:"membership inference" OR abs:"re-identification")'},
+    {**_ARXIV, "name": "arXiv : secteurs régulés",
+     "url": '(ti:synthetic OR abs:"synthetic data generation" OR abs:"synthetic tabular" OR abs:"synthetic health data" '
+            'OR abs:"synthetic patient") AND abs:"synthetic data" AND (abs:healthcare OR abs:"health records" '
+            'OR abs:clinical OR abs:banking OR abs:financial OR abs:insurance OR abs:telecom OR abs:fraud)',
+     "was": ['abs:"synthetic data" AND (abs:healthcare OR abs:patient OR abs:banking OR abs:insurance OR abs:telecom OR abs:fraud)']},
+    {**_ARXIV, "name": "arXiv : data augmentation",
+     "url": 'ti:"data augmentation" OR (abs:"data augmentation" AND abs:tabular)'},
+    {**_ARXIV, "name": "arXiv : télécoms",
+     "url": '(ti:"synthetic data" OR ti:"synthetic network" OR ti:"synthetic traffic" OR ti:"traffic generation" '
+            'OR ti:"data augmentation" OR ti:"data generation") AND (abs:telecom OR abs:telecommunications OR abs:5G '
+            'OR abs:6G OR abs:wireless OR abs:"mobile network" OR abs:"network traffic")'},
+    {"name": "Crossref : synthetic tabular data", "type": "Crossref", "scores": (4, 5, 4, 4), "formal": True,
+     "hours": 24, "url": "synthetic tabular data generation", "was": ["synthetic tabular data generation privacy"]},
+    {"name": "OpenAlex : revues et conférences", "type": "OpenAlex", "scores": (4, 5, 4, 5), "formal": True,
+     "hours": 24, "url": '"synthetic tabular data"'},
+    {"name": "Europe PMC : santé", "type": "EuropePMC", "scores": (5, 5, 5, 5), "formal": True, "hours": 24,
+     "url": 'TITLE:"synthetic data" AND (TITLE_ABS:health OR TITLE_ABS:patient OR TITLE_ABS:clinical)'},
+    {"name": "Office européen des brevets", "type": "EPO", "scores": (5, 5, 4, 4), "formal": True, "hours": 168,
+     "url": "synthetic ([a-z]+ )?(data|dataset|population)|synthetic generation of data|data augmentation|"
+            "artificial data|dataset anonymi"},
+    {"name": "Institut canadien des actuaires", "type": "RSS", "scores": (4, 3, 4, 3), "formal": True, "hours": 24,
+     "url": "https://www.cia-ica.ca/?s=%22synthetic+data%22&feed=rss2"},
+    {"name": "FCA, régulateur financier britannique", "type": "Sitemap", "scores": (5, 4, 4, 3), "formal": True,
+     "hours": 168, "url": "https://www.fca.org.uk/sitemap-main.xml#synthetic-data"},
+    {"name": "GitHub : SDV", "type": "GitHub", "scores": (5, 5, 3, 4), "formal": True, "hours": 1,
+     "url": "sdv-dev/SDV", "was": ["https://github.com/sdv-dev/SDV/releases.atom"]},
+    {"name": "GitHub : MOSTLY AI", "type": "GitHub", "scores": (4, 5, 3, 3), "formal": True, "hours": 1,
+     "url": "mostly-ai/mostlyai", "was": ["https://github.com/mostly-ai/mostlyai/releases.atom"]},
+    {"name": "GitHub : YData Synthetic", "type": "GitHub", "scores": (3, 2, 3, 3), "formal": True, "hours": 24,
+     "url": "Data-Centric-AI-Community/fg-data-synthetic",
+     "was": ["https://github.com/ydataai/ydata-synthetic/releases.atom"],
+     "note": "Technologie rachetée par KPMG (annonce d'octobre 2025). Dernière version publiée en avril 2026. "
+             "Source conservée car elle est citée dans le sujet."},
+    {"name": "GitHub : NeMo Data Designer", "type": "GitHub", "scores": (5, 5, 3, 4), "formal": True, "hours": 1,
+     "url": "NVIDIA-NeMo/DataDesigner"},
+    {"name": "GitHub : NeMo Safe Synthesizer", "type": "GitHub", "scores": (5, 5, 3, 4), "formal": True, "hours": 1,
+     "url": "NVIDIA-NeMo/Safe-Synthesizer"},
+    {"name": "Blog DataCebo (SDV)", "type": "Website", "scores": (4, 5, 2, 3), "formal": False, "hours": 24,
+     "url": "https://datacebo.com/blog/"},
+    {"name": "Blog NVIDIA : données synthétiques", "type": "RSS", "scores": (5, 4, 2, 5), "formal": False, "hours": 1,
+     "url": "https://developer.nvidia.com/blog/tag/synthetic-data/feed/"},
+    {"name": "Blog Syntho", "type": "RSS", "scores": (3, 5, 1, 4), "formal": False, "hours": 1,
+     "url": "https://www.syntho.ai/feed/",
+     "note": "Syntho a racheté la marque MOSTLY AI en juin 2026."},
+    {"name": "Google News : données synthétiques", "type": "RSS", "scores": (3, 5, 3, 2), "formal": False, "hours": 1,
+     "url": "https://news.google.com/rss/search?q=intitle:%22synthetic+data%22+when:1y" + _LOCALE},
+    {"name": "Hacker News", "type": "HackerNews", "scores": (2, 4, 3, 4), "formal": False, "hours": 1,
+     "url": '"synthetic data"'},
+    {"name": "dev.to : syntheticdata", "type": "RSS", "scores": (2, 4, 2, 4), "formal": False, "hours": 1,
+     "url": "https://dev.to/feed/tag/syntheticdata"},
+    {"name": "Medium : synthetic-data", "type": "RSS", "scores": (2, 5, 2, 3), "formal": False, "hours": 1,
+     "url": "https://medium.com/feed/tag/synthetic-data"},
+]
+
+# Sources étudiées puis arrêtées : leurs articles restent consultables.
+RETIRED = [
+    {"name": "GitHub : Gretel Synthetics", "scores": (3, 0, 3, 3), "formal": True,
+     "url": "https://github.com/gretelai/gretel-synthetics/releases.atom",
+     "note": "Le site de Gretel renvoie désormais vers NVIDIA et son projet GitHub est archivé depuis février 2026. "
+             "Le suivi continue avec les outils NVIDIA NeMo."},
+    {"name": "Blog MOSTLY AI", "scores": (3, 1, 2, 3), "formal": False, "url": "https://mostly.ai/blog",
+     "note": "Aucun article depuis décembre 2025."},
+    {"name": "Blog Tonic.ai", "scores": (3, 4, 1, 3), "formal": False, "url": "https://www.tonic.ai/blog",
+     "note": "Le blog parle surtout d'autres sujets : 2 articles sur 10 concernaient la veille."},
+    *({"name": f"Google News : {label}", "scores": scores, "formal": False,
+       "url": f"{_GOOGLE}({terms}){_LOCALE}", "note": "Remplacée par une seule recherche, plus précise."}
+      for label, scores, terms in [
+          ("plateformes", (3, 5, 3, 2), "Gretel+OR+%22MOSTLY+AI%22+OR+YData+OR+Tonic.ai+OR+NVIDIA"),
+          ("banque et assurance", (3, 3, 3, 2), "bank+OR+insurance+OR+fraud"),
+          ("santé", (3, 5, 3, 2), "healthcare+OR+patient+OR+clinical"),
+          ("télécoms", (3, 5, 3, 1), "telecom+OR+5G+OR+operator")]),
 ]

@@ -15,11 +15,14 @@ def article_date(article):
     return article.published_at or article.collected_at
 
 
-def build_payload(start, end):
-    """Contenu du bulletin : uniquement des articles validés, publiés dans la période."""
+def build_payload(start, end, theme=None, sector=None):
+    """Contenu du bulletin : uniquement des articles validés, publiés dans la période,
+    pour toute la veille ou pour un seul thème ou secteur."""
     low, high = datetime.combine(start, time.min), datetime.combine(end, time.max)
     articles = [a for a in Article.query.filter_by(status="validated")
-                if low <= article_date(a) <= high]
+                if low <= article_date(a) <= high
+                and (not theme or a.theme_id == theme.id)
+                and (not sector or sector in (a.sectors or []))]
     articles.sort(key=lambda a: (-a.relevance, a.id))
     sections = []
     for theme in [*Theme.query.order_by(Theme.id), None]:
@@ -43,15 +46,30 @@ def build_payload(start, end):
     }
 
 
-def create_report(title, introduction, start, end, user):
-    payload = build_payload(start, end)
+def create_report(title, texts, start, end, user, theme=None, sector=None):
+    """texts : synthèse, opportunités, menaces et recommandations écrites par le spécialiste."""
+    payload = build_payload(start, end, theme, sector)
     if not payload["total"]:
         return None
-    report = Report(title=title, introduction=introduction, period_start=start, period_end=end,
-                    payload=payload, created_by_id=user.id)
+    report = Report(title=title, **texts, period_start=start, period_end=end,
+                    payload=payload, created_by_id=user.id,
+                    scope=" · ".join(filter(None, [theme and theme.name, sector])) or None)
     db.session.add(report)
     db.session.commit()
     return report
+
+
+TEXTS = {
+    "introduction": "Synthèse",
+    "opportunities": "Opportunités",
+    "threats": "Menaces",
+    "recommendations": "Recommandations",
+}
+
+
+def report_texts(report):
+    """Textes du spécialiste réellement remplis : [(titre, texte)]."""
+    return [(label, getattr(report, name)) for name, label in TEXTS.items() if getattr(report, name)]
 
 
 class _Pdf(FPDF):
@@ -82,8 +100,11 @@ def render_pdf(report):
     write(report.title, 19, True, (16, 42, 90), 2)
     write(f"Période du {report.period_start:%d/%m/%Y} au {report.period_end:%d/%m/%Y}  ·  "
           f"{payload['total']} article(s) validé(s)", 9, color=(95, 100, 110), gap=4)
-    if report.introduction:
-        write(report.introduction, 10.5, gap=4)
+    if report.scope:
+        write(f"Périmètre : {report.scope}", 9, color=(95, 100, 110), gap=4)
+    for label, content in report_texts(report):
+        write(label, 12, True, (16, 42, 90), 1)
+        write(content, 10.5, gap=4)
 
     for section in payload["sections"]:
         if pdf.get_y() > 245:
@@ -122,12 +143,12 @@ def render_pdf(report):
 def send_newsletter(report):
     """Envoie le bulletin à chaque abonné ; retourne (nombre d'envois, canal)."""
     pdf = render_pdf(report)
-    html = render_template("mail_report.html", report=report)
-    text = "\n\n".join(
+    html = render_template("mail_report.html", report=report, texts=report_texts(report))
+    text = "\n\n".join([f"{label}\n{content}" for label, content in report_texts(report)] + [
         f"{s['theme']}\n" + "\n".join(f"- {a['title']} : {a['url']}" for a in s["articles"])
-        for s in report.payload["sections"])
+        for s in report.payload["sections"]])
     sent, channel = 0, "outbox"
-    for user in User.query.filter_by(newsletter=True):
+    for user in User.query.filter_by(newsletter=True, is_active=True):
         channel = send_mail(user.email, report.title, text, html,
                             [(f"bulletin-{report.id}.pdf", pdf)])
         sent += 1
