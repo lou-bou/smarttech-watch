@@ -1,47 +1,35 @@
 from flask import Blueprint, render_template
-from app.models import Article, Source, Theme
+from flask_login import current_user, login_required
+
+from app.models import Alert, Article, CollectionRun, Report, Source, Theme
+from app.services.analytics import monthly_by_theme
+from app.services.jobs import is_running
 
 main = Blueprint("main", __name__)
 
+
 @main.route("/")
+@login_required
 def dashboard():
-    validated_articles = Article.query.filter_by(status="validated").count()
-    rejected_articles = Article.query.filter_by(status="rejected").count()
-    total_articles = Article.query.count()
-    total_sources = Source.query.filter_by(is_active=True).count()
-    total_themes = Theme.query.count()
-
-    classified_articles = Article.query.filter(
-        Article.theme_id.isnot(None)
-    ).count()
-
-    unclassified_articles = total_articles - classified_articles
-
-    # Nombre d'articles par thème
-    themes_stats = []
-
-    for theme in Theme.query.all():
-        count = Article.query.filter_by(theme_id=theme.id).count()
-
-        themes_stats.append({
-            "name": theme.name,
-            "count": count
-        })
-
-    # 5 derniers articles
-    recent_articles = Article.query.order_by(
-        Article.collected_at.desc()
-    ).limit(5).all()
-
+    decider = current_user.role == "decideur_strategique"
+    relevant = Article.query.filter_by(is_relevant=True)
+    visible = relevant.filter_by(status="validated") if decider else relevant.filter(Article.status != "rejected")
+    articles = visible.all()
+    themes = Theme.query.order_by(Theme.id).all()
     return render_template(
         "dashboard.html",
-        total_articles=total_articles,
-        total_sources=total_sources,
-        total_themes=total_themes,
-        classified_articles=classified_articles,
-        unclassified_articles=unclassified_articles,
-        themes_stats=themes_stats,
-        recent_articles=recent_articles,
-        validated_articles=validated_articles,
-        rejected_articles=rejected_articles,
+        decider=decider,
+        total=Article.query.count(),
+        relevant=relevant.count(),
+        pending=relevant.filter_by(status="pending").count(),
+        validated=relevant.filter_by(status="validated").count(),
+        active_sources=Source.query.filter_by(is_active=True).count(),
+        by_theme=[(t, sum(a.theme_id == t.id for a in articles)) for t in themes],
+        monthly=monthly_by_theme(articles, themes),
+        recent=visible.order_by(Article.published_at.desc()).limit(6).all(),
+        alerts=Alert.query.filter_by(user_id=current_user.id, is_read=False)
+                    .order_by(Alert.created_at.desc()).limit(5).all(),
+        last_run=CollectionRun.query.order_by(CollectionRun.id.desc()).first(),
+        last_report=Report.query.order_by(Report.id.desc()).first(),
+        running=is_running(),
     )

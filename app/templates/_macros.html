@@ -1,0 +1,30 @@
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+
+{% macro status(article) %}
+<span class="status status-{{ article.status }}">{{ {'validated': '✓', 'rejected': '✕'}.get(article.status, '○') }} {{ article.status_label }}</span>
+{% endmacro %}
+
+{% macro theme(t) %}{% if t %}<span class="dot dot-{{ t.id }}"></span>{{ t.name }}{% else %}Non classé{% endif %}{% endmacro %}
+
+{% macro bars(rows, total) %}
+{% for name, n in rows %}
+<div class="bar-row" title="{{ name }} : {{ n }} article(s)"><span>{{ name }}</span>
+  <span class="track"><span class="fill d-block" style="width: {{ (100 * n / total)|round(1) if total else 0 }}%"></span></span>
+  <span class="n">{{ n }}</span></div>
+{% else %}<p class="muted mb-0">Aucune donnée pour le moment.</p>
+{% endfor %}
+{% endmacro %}
+
+{% macro monthly_chart(monthly) %}
+<div class="legend mb-2">{% for s in monthly.series %}<span><span class="dot dot-{{ loop.index }}"></span>{{ s.name }}</span>{% endfor %}</div>
+<div class="chart-box"><canvas id="monthly" role="img" aria-label="Articles publiés par mois et par thème. Les valeurs sont dans le tableau ci-dessous."></canvas></div>
+<details class="mt-2"><summary class="muted small">Voir les valeurs</summary>
+<div class="table-responsive"><table class="table table-sm mt-2"><thead><tr><th>Mois</th>{% for s in monthly.series %}<th class="num">{{ s.name }}</th>{% endfor %}</tr></thead>
+<tbody>{% for label in monthly.labels %}{% set i = loop.index0 %}<tr><td>{{ label }}</td>{% for s in monthly.series %}<td class="num">{{ s['values'][i] }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div></details>
+<script type="application/json" id="monthly-data">{{ monthly|tojson }}</script>
+{% endmacro %}
+
+{% macro monthly_script() %}
+<script src="{{ url_for('static', filename='vendor/chart.umd.js') }}"></script>
+<script src="{{ url_for('static', filename='js/monthly.js') }}"></script>
+{% endmacro %}

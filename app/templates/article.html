@@ -1,0 +1,28 @@
+{% extends "base.html" %}{% import "_macros.html" as m with context %}
+{% block title %}{{ article.title|truncate(60) }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('articles.list_articles') }}">← Articles</a></p>
+<h1>{{ article.title }}</h1>
+<p class="meta">{{ m.theme(article.theme) }} · {{ article.source.name }} (fiabilité {{ article.source.reliability }}/5) · {{ article.published_at|date_fr }} · {{ m.status(article) }}</p>
+<div class="row g-4">
+  <div class="col-lg-8">
+    <section class="panel mb-4"><h2>Résumé automatique</h2>{% if article.summary %}<p class="prose">{{ article.summary }}</p>{% else %}<p class="muted">La source ne fournit que le titre : ouvrez l'article pour le lire.</p>{% endif %}
+      <a class="btn btn-primary btn-sm" href="{{ article.url }}" target="_blank" rel="noopener noreferrer">Lire la source</a></section>
+    {% if article.analyst_note %}<section class="panel mb-4"><h2>Avis du spécialiste</h2><p class="prose mb-0">{{ article.analyst_note }}</p></section>{% endif %}
+    {% if article.description and article.description != article.summary %}<section class="panel"><h2>Texte d'origine</h2><p class="prose mb-0">{{ article.description }}</p></section>{% endif %}
+  </div>
+  <div class="col-lg-4">
+    {% if current_user.role == 'specialiste_domaine' %}
+    <form method="post" action="{{ url_for('articles.review', article_id=article.id) }}" class="panel mb-4">{{ m.csrf() }}<h2>Votre analyse</h2>
+      <label class="form-label" for="theme_id">Thème</label><select class="form-select mb-3" id="theme_id" name="theme_id">{% if not article.theme_id %}<option value="">Non classé</option>{% endif %}{% for t in themes %}<option value="{{ t.id }}" {{ 'selected' if t.id == article.theme_id }}>{{ t.name }}</option>{% endfor %}</select>
+      <label class="form-label" for="note">Avis (repris dans le bulletin)</label><textarea class="form-control mb-3" id="note" name="note" rows="4" maxlength="2000">{{ article.analyst_note or '' }}</textarea>
+      <div class="d-flex flex-wrap gap-2"><button class="btn btn-success" name="decision" value="validated">Valider</button><button class="btn btn-outline-danger" name="decision" value="rejected">Rejeter</button>{% if article.status != 'pending' %}<button class="btn btn-outline-secondary" name="decision" value="pending">Remettre en attente</button>{% endif %}</div>
+    </form>{% endif %}
+    <section class="panel"><h2>Analyse</h2>
+      <p class="mb-2"><strong>{{ (article.relevance * 100)|round|int }} %</strong> de pertinence{{ '' if article.is_relevant else ' : filtré, hors sujet' }}</p>
+      {% for label, values in [('Technologies', article.technologies), ('Métriques', article.metrics), ('Secteurs', article.sectors), ('Mots-clés trouvés', article.matched)] %}
+      {% if values %}<div class="meta mt-2">{{ label }}</div>{% for v in values %}<span class="tag">{{ v }}</span>{% endfor %}{% endif %}{% endfor %}
+    </section>
+  </div>
+</div>
+{% endblock %}

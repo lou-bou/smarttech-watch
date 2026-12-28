@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% import "_macros.html" as m with context %}
+{% block title %}Thèmes{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2"><div><h1>Thèmes et mots-clés</h1>
+<p class="muted">Le poids va de 1 (indice faible) à 3 (terme décisif). Un mot-clé trouvé dans le titre compte double.</p></div>
+<form method="post" action="{{ url_for('articles.classify') }}">{{ m.csrf() }}<button class="btn btn-primary">Relancer l'analyse</button></form></div>
+{% for t in themes %}<section class="panel mb-4"><h2>{{ m.theme(t) }}</h2><p class="muted">{{ t.description }}</p>
+<div class="mb-3">{% for k in t.keywords|sort(attribute='word')|sort(attribute='weight', reverse=true) %}<form method="post" action="{{ url_for('themes.delete_keyword', keyword_id=k.id) }}" class="tag keyword">{{ m.csrf() }}{{ k.word }} <strong>{{ k.weight }}</strong><button aria-label="Supprimer {{ k.word }}" title="Supprimer">✕</button></form>{% endfor %}</div>
+<form method="post" action="{{ url_for('themes.add_keyword', theme_id=t.id) }}" class="d-flex flex-wrap gap-2">{{ m.csrf() }}<input class="form-control" style="max-width: 18rem" name="word" maxlength="100" placeholder="Nouveau mot-clé" aria-label="Nouveau mot-clé" required><select class="form-select" style="width: auto" name="weight" aria-label="Poids"><option>1</option><option selected>2</option><option>3</option></select><button class="btn btn-outline-primary">Ajouter</button></form></section>{% endfor %}
+{% endblock %}

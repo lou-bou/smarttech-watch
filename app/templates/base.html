@@ -1,131 +1,50 @@
-
 <!DOCTYPE html>
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>SmartTech Watch</title>
-
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Tableau de bord{% endblock %} · SmartTech Watch</title>
+    {% if running %}<meta http-equiv="refresh" content="8">{% endif %}
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap.min.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
-
-<body class="bg-light">
-
-<nav class="navbar navbar-expand-lg navbar-dark bg-dark px-4">
-
-    <a class="navbar-brand" href="{{ url_for('main.dashboard') }}">
-        SmartTech Watch
-    </a>
-
-    <button class="navbar-toggler" type="button"
-            data-bs-toggle="collapse"
-            data-bs-target="#navbarContent">
-        <span class="navbar-toggler-icon"></span>
-    </button>
-
-    <div class="collapse navbar-collapse" id="navbarContent">
-
-        {% if current_user.is_authenticated %}
-
-        <ul class="navbar-nav me-auto">
-
-            <!-- Dashboard : tous les acteurs -->
-            <li class="nav-item">
-                <a class="nav-link" href="{{ url_for('main.dashboard') }}">
-                    Dashboard
-                </a>
-            </li>
-
-            <!-- Professionnel de l'information -->
-            {% if current_user.role == "professionnel_information" %}
-
-            <li class="nav-item">
-                <a class="nav-link" href="{{ url_for('sources.list_sources') }}">
-                    Sources
-                </a>
-            </li>
-
-            <li class="nav-item">
-                <a class="nav-link" href="{{ url_for('articles.list_articles') }}">
-                    Articles
-                </a>
-            </li>
-
-            {% endif %}
-
-            <!-- Spécialiste du domaine -->
-            {% if current_user.role == "specialiste_domaine" %}
-
-            <li class="nav-item">
-                <a class="nav-link" href="{{ url_for('articles.list_articles') }}">
-                    Articles et classification
-                </a>
-            </li>
-
-            {% endif %}
-
-            <!-- Décideur stratégique -->
-            {% if current_user.role == "decideur_strategique" %}
-
-            <li class="nav-item">
-                <a class="nav-link" href="{{ url_for('articles.list_articles') }}">
-                    Consulter les articles
-                </a>
-            </li>
-
-            {% endif %}
-
-        </ul>
-
-        <div class="d-flex align-items-center gap-3">
-
-            <span class="text-white">
-                {{ current_user.username }}
-            </span>
-
-            <a class="btn btn-outline-light btn-sm"
-               href="{{ url_for('auth.logout') }}">
-                Déconnexion
-            </a>
-
-        </div>
-
-        {% else %}
-
-        <div class="ms-auto">
-            <a class="btn btn-outline-light btn-sm"
-               href="{{ url_for('auth.login') }}">
-                Connexion
-            </a>
-        </div>
-
-        {% endif %}
-
+<body>
+{% macro link(endpoint, label) %}
+<li class="nav-item"><a class="nav-link {{ 'active' if request.blueprint == endpoint.split('.')[0] }}" href="{{ url_for(endpoint) }}">{{ label }}</a></li>
+{% endmacro %}
+<nav class="navbar navbar-expand-lg navbar-dark" aria-label="Navigation principale">
+  <div class="container-xl">
+    <a class="navbar-brand fw-semibold" href="{{ url_for('main.dashboard') }}">SmartTech Watch</a>
+    {% if current_user.is_authenticated %}
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav" aria-label="Ouvrir le menu"><span class="navbar-toggler-icon"></span></button>
+    <div class="collapse navbar-collapse" id="nav">
+      <ul class="navbar-nav me-auto">
+        {{ link('main.dashboard', 'Tableau de bord') }}
+        {% if current_user.role == 'professionnel_information' %}{{ link('sources.list_sources', 'Sources') }}{% endif %}
+        {{ link('articles.list_articles', 'Articles') }}
+        {% if current_user.role == 'specialiste_domaine' %}{{ link('themes.list_themes', 'Thèmes') }}{% endif %}
+        {{ link('analysis.analyze', 'Analyse') }}
+        {{ link('reports.list_reports', 'Bulletins') }}
+        <li class="nav-item"><a class="nav-link {{ 'active' if request.blueprint == 'alerts' }}" href="{{ url_for('alerts.list_alerts') }}">Alertes{% if unread_alerts %} <span class="badge text-bg-light">{{ unread_alerts }}</span>{% endif %}</a></li>
+      </ul>
+      <form method="post" action="{{ url_for('auth.logout') }}" class="d-flex align-items-center gap-3">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <span class="text-white small">{{ ROLE_LABELS[current_user.role] }}</span>
+        <button class="btn btn-outline-light btn-sm">Déconnexion</button>
+      </form>
     </div>
-
+    {% endif %}
+  </div>
 </nav>
-
-<div class="container mt-4">
-
-    <!-- Messages flash -->
-    {% with messages = get_flashed_messages(with_categories=true) %}
-        {% for category, message in messages %}
-            <div class="alert alert-{{ category }} alert-dismissible fade show">
-                {{ message }}
-                <button type="button" class="btn-close"
-                        data-bs-dismiss="alert"></button>
-            </div>
-        {% endfor %}
-    {% endwith %}
-
-    {% block content %}
-    {% endblock %}
-
-</div>
-
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-
+<main class="container-xl py-4">
+    {% for category, message in get_flashed_messages(with_categories=true) %}
+    <div class="alert alert-{{ category }} alert-dismissible" role="status">{{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button></div>
+    {% endfor %}
+    {% block content %}{% endblock %}
+</main>
+<script src="{{ url_for('static', filename='vendor/bootstrap.bundle.min.js') }}"></script>
+{% block scripts %}{% endblock %}
 </body>
 </html>

@@ -1,0 +1,4 @@
+<!DOCTYPE html><html lang="fr"><body style="font-family:Arial,sans-serif;color:#18212f;max-width:640px">
+<h2 style="color:#14366b">{{ rule.label }}</h2><p>{{ articles|length }} nouvel(s) article(s) correspond(ent) à votre alerte ({{ rule.terms }}).</p>
+{% for a in articles %}<p><a href="{{ a.url }}"><strong>{{ a.title }}</strong></a><br><small>{{ a.source.name }}, {{ a.published_at|date_fr }}</small><br>{{ a.summary or '' }}</p>{% endfor %}
+</body></html>

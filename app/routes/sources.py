@@ -1,68 +1,68 @@
+from flask import Blueprint, flash, redirect, render_template, request, url_for
+from sqlalchemy import func
 
-from flask import Blueprint, render_template, request, redirect, url_for, flash
 from app import db
-from app.models import Source
 from app.decorators import roles_required
+from app.models import SOURCE_TYPES, Article, CollectionRun, Source
+from app.services.collector import CollectError, check_public_url
 
 sources = Blueprint("sources", __name__)
 
 
-# Afficher toutes les sources
 @sources.route("/")
 @roles_required("professionnel_information")
-
 def list_sources():
-    all_sources = Source.query.order_by(Source.id.desc()).all()
-    return render_template("sources.html", sources=all_sources)
+    counts = {sid: (total, int(relevant or 0)) for sid, total, relevant in
+              db.session.query(Article.source_id, func.count(), func.sum(Article.is_relevant))
+              .group_by(Article.source_id)}
+    return render_template(
+        "sources.html", types=SOURCE_TYPES, counts=counts,
+        sources=Source.query.order_by(Source.is_active.desc(), Source.name).all(),
+        runs=CollectionRun.query.order_by(CollectionRun.id.desc()).limit(8).all())
 
 
-# Ajouter une source
 @sources.route("/add", methods=["POST"])
 @roles_required("professionnel_information")
-
 def add_source():
-    name = request.form.get("name", "").strip()
-    url = request.form.get("url", "").strip()
-    source_type = request.form.get("source_type", "").strip()
+    name = request.form.get("name", "").strip()[:150]
+    url = request.form.get("url", "").strip()[:500]
+    source_type = request.form.get("source_type", "")
+    reliability = min(5, max(1, request.form.get("reliability", 3, type=int)))
 
-    if not name or not url or source_type not in ["RSS", "Website"]:
+    if not name or not url or source_type not in SOURCE_TYPES:
         flash("Veuillez remplir correctement tous les champs.", "danger")
-        return redirect(url_for("sources.list_sources"))
-
-    if Source.query.filter_by(url=url).first():
+    elif Source.query.filter_by(url=url).first():
         flash("Cette source existe déjà.", "warning")
-        return redirect(url_for("sources.list_sources"))
-
-    new_source = Source(
-        name=name,
-        url=url,
-        source_type=source_type
-    )
-
-    db.session.add(new_source)
-    db.session.commit()
-
-    flash("Source ajoutée avec succès !", "success")
+    else:
+        try:
+            if source_type in ("RSS", "Website"):
+                check_public_url(url)
+            db.session.add(Source(name=name, url=url, source_type=source_type, reliability=reliability))
+            db.session.commit()
+            flash("Source ajoutée. Elle sera lue à la prochaine collecte.", "success")
+        except CollectError as e:
+            flash(f"Source refusée : {e}.", "danger")
     return redirect(url_for("sources.list_sources"))
 
 
-# Supprimer une source
+@sources.route("/toggle/<int:source_id>", methods=["POST"])
+@roles_required("professionnel_information")
+def toggle_source(source_id):
+    source = db.get_or_404(Source, source_id)
+    source.is_active = not source.is_active
+    db.session.commit()
+    flash(f"{source.name} : {'activée' if source.is_active else 'désactivée'}.", "success")
+    return redirect(url_for("sources.list_sources"))
+
+
 @sources.route("/delete/<int:source_id>", methods=["POST"])
 @roles_required("professionnel_information")
-
 def delete_source(source_id):
-    source = db.session.get(Source, source_id)
-
-    if source is None:
-        flash("Source introuvable.", "danger")
-        return redirect(url_for("sources.list_sources"))
-
+    source = db.get_or_404(Source, source_id)
     if source.articles:
-        flash("Impossible de supprimer cette source : elle possède des articles.", "warning")
-        return redirect(url_for("sources.list_sources"))
-
-    db.session.delete(source)
-    db.session.commit()
-
-    flash("Source supprimée avec succès.", "success")
+        flash("Cette source possède des articles : désactivez-la au lieu de la supprimer.", "warning")
+    else:
+        db.session.delete(source)
+        db.session.commit()
+        flash("Source supprimée.", "success")
     return redirect(url_for("sources.list_sources"))

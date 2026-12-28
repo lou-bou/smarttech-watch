@@ -7,3 +7,5 @@ __pycache__/
 .vscode/
 data/outbox/
 *.db-journal
+data/smarttech.db
+instance/

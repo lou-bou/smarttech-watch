@@ -1,106 +1,55 @@
-
-{% extends "base.html" %}
-
+{% extends "base.html" %}{% import "_macros.html" as m with context %}
+{% set role = current_user.role %}
+{% block title %}Articles{% endblock %}
 {% block content %}
-
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
-        <h2>Gestion des articles</h2>
-        <p class="text-muted">Articles collectés automatiquement.</p>
-    </div>
-
-    <form method="POST" action="{{ url_for('articles.collect_articles') }}">
-        <button type="submit" class="btn btn-primary">
-            Lancer la collecte RSS
-        </button>
-    </form>
-    <form method="POST" action="{{ url_for('articles.classify_articles') }}">
-    <button type="submit" class="btn btn-success">
-        Classifier les articles
-    </button>
-</form>
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <div><h1 class="mb-1">Articles</h1>
+    <p class="muted mb-0">{{ page.total }} résultat(s){% if running %} · collecte en cours, la page se met à jour toute seule{% endif %}</p></div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-secondary" href="{{ url_for('articles.export_csv', **filters) }}">Exporter en CSV</a>
+    {% if role == 'professionnel_information' %}
+    <form method="post" action="{{ url_for('articles.collect') }}">{{ m.csrf() }}<button class="btn btn-primary" {{ 'disabled' if running }}>Lancer la collecte</button></form>
+    {% elif role == 'specialiste_domaine' %}
+    <form method="post" action="{{ url_for('articles.classify') }}">{{ m.csrf() }}<button class="btn btn-primary">Relancer l'analyse</button></form>
+    {% endif %}
+  </div>
 </div>
 
-{% with messages = get_flashed_messages(with_categories=true) %}
-    {% for category, message in messages %}
-        <div class="alert alert-{{ category }}">
-            {{ message }}
-        </div>
+<form class="panel mb-4"><div class="row g-2 align-items-end">
+  <div class="col-md-4"><label class="form-label small" for="q">Recherche</label><input class="form-control" id="q" name="q" type="search" value="{{ filters.q }}" placeholder="Ex. : privacy banking"></div>
+  <div class="col-6 col-md-4"><label class="form-label small" for="theme">Thème</label><select class="form-select" id="theme" name="theme"><option value="">Tous</option>{% for t in themes %}<option value="{{ t.id }}" {{ 'selected' if filters.theme == t.id|string }}>{{ t.name }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-4"><label class="form-label small" for="source">Source</label><select class="form-select" id="source" name="source"><option value="">Toutes</option>{% for s in sources %}<option value="{{ s.id }}" {{ 'selected' if filters.source == s.id|string }}>{{ s.name }}</option>{% endfor %}</select></div>
+  {% if role != 'decideur_strategique' %}
+  <div class="col-6 col-md-2"><label class="form-label small" for="status">Statut</label><select class="form-select" id="status" name="status"><option value="">Tous</option>{% for k, v in statuses.items() %}<option value="{{ k }}" {{ 'selected' if filters.status == k }}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-2"><label class="form-label small" for="scope">Pertinence</label><select class="form-select" id="scope" name="scope"><option value="">Dans le sujet</option><option value="off" {{ 'selected' if filters.scope == 'off' }}>Hors sujet (filtrés)</option><option value="all" {{ 'selected' if filters.scope == 'all' }}>Tout</option></select></div>
+  {% endif %}
+  <div class="col-6 col-md-2"><label class="form-label small" for="from">Du</label><input class="form-control" type="date" id="from" name="from" value="{{ filters.from }}"></div>
+  <div class="col-6 col-md-2"><label class="form-label small" for="to">Au</label><input class="form-control" type="date" id="to" name="to" value="{{ filters.to }}"></div>
+  <div class="col-6 col-md-2"><label class="form-label small" for="sort">Tri</label><select class="form-select" id="sort" name="sort"><option value="">Plus récents</option><option value="relevance" {{ 'selected' if filters.sort == 'relevance' }}>Plus pertinents</option></select></div>
+  <div class="col-6 col-md-2 d-flex gap-2"><button class="btn btn-primary flex-fill">Filtrer</button>{% if filters %}<a class="btn btn-outline-secondary" href="{{ url_for('articles.list_articles') }}" aria-label="Effacer les filtres">✕</a>{% endif %}</div>
+</div></form>
 
-        <p>
-   
-    {% endfor %}
-{% endwith %}
+<section class="panel">
+{% for a in page.items %}
+<article class="item">
+  <div class="d-flex justify-content-between gap-3"><a class="item-title" href="{{ url_for('articles.show', article_id=a.id) }}">{{ a.title }}</a>{% if role != 'decideur_strategique' %}{{ m.status(a) }}{% endif %}</div>
+  <div class="meta mb-1">{{ m.theme(a.theme) }} · {{ a.source.name }} · {{ a.published_at|date_fr }} · pertinence {{ (a.relevance * 100)|round|int }} %</div>
+  {% if a.summary %}<p class="prose mb-1">{{ a.summary|truncate(380) }}</p>{% endif %}
+  <div>{% for t in (a.technologies or []) + (a.sectors or []) %}<span class="tag">{{ t }}</span>{% endfor %}</div>
+  {% if role == 'specialiste_domaine' %}
+  <form method="post" action="{{ url_for('articles.review', article_id=a.id) }}" class="d-flex gap-2 mt-1">{{ m.csrf() }}<input type="hidden" name="back" value="{{ request.full_path }}">
+    {% if a.status != 'validated' %}<button class="btn btn-sm btn-outline-success" name="decision" value="validated">Valider</button>{% endif %}
+    {% if a.status != 'rejected' %}<button class="btn btn-sm btn-outline-danger" name="decision" value="rejected">Rejeter</button>{% endif %}
+  </form>{% endif %}
+</article>
+{% else %}<p class="muted mb-0">Aucun article ne correspond. {{ 'Élargissez les filtres.' if filters else "Les articles apparaîtront ici après la collecte et la validation." }}</p>
+{% endfor %}
+</section>
 
-<div class="card shadow-sm">
-    <div class="card-header bg-white">
-        <strong>Articles collectés ({{ articles|length }})</strong>
-    </div>
-
-    <div class="card-body">
-
-     
-{% if articles %}
-    {% for article in articles %}
-    {% if current_user.role == "specialiste_domaine" %}
-
-    <div class="mb-2">
-        {% if article.status == "validated" %}
-            <span class="badge bg-success">Validé</span>
-        {% elif article.status == "rejected" %}
-            <span class="badge bg-danger">Rejeté</span>
-        {% else %}
-            <span class="badge bg-warning text-dark">En attente</span>
-        {% endif %}
-    </div>
-
-    <form method="POST"
-          action="{{ url_for('articles.validate_article', article_id=article.id) }}"
-          class="d-inline">
-        <button type="submit" class="btn btn-success btn-sm">
-            Valider
-        </button>
-    </form>
-
-    <form method="POST"
-          action="{{ url_for('articles.reject_article', article_id=article.id) }}"
-          class="d-inline">
-        <button type="submit" class="btn btn-danger btn-sm">
-            Rejeter
-        </button>
-    </form>
-
+{% if page.pages > 1 %}
+<nav class="mt-3" aria-label="Pages"><ul class="pagination justify-content-center flex-wrap">
+  {% for p in page.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=2) %}
+  {% if p %}<li class="page-item {{ 'active' if p == page.page }}"><a class="page-link" href="{{ url_for('articles.list_articles', page=p, **filters) }}">{{ p }}</a></li>{% else %}<li class="page-item disabled"><span class="page-link">…</span></li>{% endif %}
+  {% endfor %}</ul></nav>
 {% endif %}
-        <div class="border-bottom py-3">
-            <h5>
-                <a href="{{ article.url }}" target="_blank">
-                    {{ article.title }}
-                </a>
-            </h5>
-
-            <p>{{ article.description or "Aucune description" }}</p>
-
-            <p>
-                <strong>Source :</strong> {{ article.source.name }}
-            </p>
-
-            <p>
-                <strong>Thème :</strong>
-                {{ article.theme.name if article.theme else "Non classé" }}
-            </p>
-
-            <small>
-                Date :
-                {{ article.published_at.strftime('%d/%m/%Y') if article.published_at else "Non précisée" }}
-            </small>
-        </div>
-    {% endfor %}
-{% else %}
-    <p>Aucun article collecté pour le moment.</p>
-{% endif %}
-
-
-    </div>
-</div>
-
 {% endblock %}

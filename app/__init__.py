@@ -1,45 +1,98 @@
-from flask import Flask
+from flask import Flask, render_template
+from flask_login import LoginManager, current_user
 from flask_sqlalchemy import SQLAlchemy
-from flask_login import LoginManager
+from flask_wtf.csrf import CSRFError, CSRFProtect
+from sqlalchemy import event
+from sqlalchemy.engine import Engine
+
 from config import Config
 
 db = SQLAlchemy()
 login_manager = LoginManager()
+csrf = CSRFProtect()
 
-def create_app():
+
+@event.listens_for(Engine, "connect")
+def _sqlite_pragmas(connection, _record):
+    """Permet de consulter le site pendant qu'une collecte écrit dans la base."""
+    if connection.__class__.__module__.startswith("sqlite3"):
+        cursor = connection.cursor()
+        cursor.execute("PRAGMA journal_mode=WAL")
+        cursor.execute("PRAGMA busy_timeout=10000")
+        cursor.close()
+
+
+def create_app(config=Config):
     app = Flask(__name__)
-    app.config.from_object(Config)
+    app.config.from_object(config)
 
     db.init_app(app)
-
+    csrf.init_app(app)
     login_manager.init_app(app)
     login_manager.login_view = "auth.login"
+    login_manager.login_message = "Connectez-vous pour accéder à cette page."
+    login_manager.login_message_category = "warning"
+
+    from app import models
 
     @login_manager.user_loader
     def load_user(user_id):
-        from app.models import User
-        return db.session.get(User, int(user_id))
+        return db.session.get(models.User, int(user_id))
 
-    from app.routes.main import main
-    from app.routes.auth import auth
-    from app.routes.articles import articles
-    from app.routes.sources import sources
+    from app.routes.alerts import alerts
     from app.routes.analysis import analysis
+    from app.routes.articles import articles
+    from app.routes.auth import auth
+    from app.routes.main import main
+    from app.routes.reports import reports
+    from app.routes.sources import sources
+    from app.routes.themes import themes
 
     app.register_blueprint(main)
     app.register_blueprint(auth)
     app.register_blueprint(articles, url_prefix="/articles")
     app.register_blueprint(sources, url_prefix="/sources")
     app.register_blueprint(analysis, url_prefix="/analysis")
-
-    from app import models
+    app.register_blueprint(themes, url_prefix="/themes")
+    app.register_blueprint(reports, url_prefix="/reports")
+    app.register_blueprint(alerts, url_prefix="/alerts")
 
     with app.app_context():
         db.create_all()
 
+    from app.cli import register_cli
+    register_cli(app)
+
+    @app.context_processor
+    def inject_globals():
+        unread = 0
+        if current_user and current_user.is_authenticated:  # None hors requête (collecte)
+            unread = models.Alert.query.filter_by(
+                user_id=current_user.id, is_read=False
+            ).count()
+        return {"unread_alerts": unread, "ROLE_LABELS": models.ROLE_LABELS}
+
+    @app.template_filter("date_fr")
+    def date_fr(value, fmt="%d/%m/%Y"):
+        return value.strftime(fmt) if value else "Non précisée"
+
     @app.errorhandler(403)
-    def forbidden(error):
-     from flask import render_template
-     return render_template("403.html"), 403
+    def forbidden(_error):
+        return render_template("error.html", code=403, title="Accès refusé",
+                               message="Votre rôle ne permet pas d'accéder à cette fonctionnalité."), 403
+
+    @app.errorhandler(404)
+    def not_found(_error):
+        return render_template("error.html", code=404, title="Page introuvable",
+                               message="Cette page n'existe pas ou n'est plus disponible."), 404
+
+    @app.errorhandler(CSRFError)
+    def csrf_error(_error):
+        return render_template("error.html", code=400, title="Formulaire expiré",
+                               message="Rechargez la page puis recommencez."), 400
+
+    if app.config["SCHEDULER_ENABLED"]:
+        from app.services.jobs import start_scheduler
+        start_scheduler(app)
 
     return app
