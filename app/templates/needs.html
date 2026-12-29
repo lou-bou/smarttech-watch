@@ -1,25 +1,27 @@
-{% extends "base.html" %}{% import "_macros.html" as m with context %}
+{% extends "base.html" %}
 {% block title %}Besoins{% endblock %}
 {% block content %}
-<h1>Besoins de veille</h1>
-<p class="muted">{{ 'Répondez aux questions des décideurs. Elles guident le choix des sources, des mots-clés et des bulletins.' if team else "Posez une question à l'équipe de veille, puis notez la décision prise grâce à sa réponse." }}</p>
-<div class="row g-4"><div class="{{ 'col-12' if team else 'col-lg-7 order-2 order-lg-1' }}">
-{% for n in needs %}<section class="panel mb-4">
-<div class="d-flex justify-content-between gap-3"><h2 class="mb-1">{{ n.question }}</h2><span class="status need-{{ n.status }}">{{ n.status_label }}</span></div>
-<p class="meta">{{ n.created_by.username }} · {{ n.created_at|local('%d/%m/%Y') }}{% if n.handled_by %} · suivi par {{ n.handled_by.username }}{% endif %}</p>
-{% if n.scope %}<p class="prose text-lines">{{ n.scope }}</p>{% endif %}
-{% if n.keyword_list %}<p class="mb-2">{% for k in n.keyword_list %}<a class="tag" href="{{ url_for('articles.list_articles', q=k) }}">{{ k }}</a>{% endfor %}</p>{% endif %}
-{% if n.answered_at %}<h3 class="h6">Réponse du {{ n.answered_at|local('%d/%m/%Y') }}</h3>{% if n.answer %}<p class="prose text-lines">{{ n.answer }}</p>{% endif %}{% if n.report %}<p><a href="{{ url_for('reports.show', report_id=n.report_id) }}">{{ n.report.title }}</a></p>{% endif %}{% endif %}
-{% if n.decided_at %}<h3 class="h6">Décision du {{ n.decided_at|local('%d/%m/%Y') }}</h3><p class="prose text-lines mb-0">{{ n.decision }}</p>{% endif %}
-{% if team and n.status == 'new' %}<form method="post" action="{{ url_for('needs.start', need_id=n.id) }}" class="mb-3">{{ m.csrf() }}<button class="btn btn-sm btn-outline-primary">Prendre en charge</button></form>{% endif %}
-{% if team and n.status in ('new', 'in_progress') %}<form method="post" action="{{ url_for('needs.answer', need_id=n.id) }}">{{ m.csrf() }}
-<label class="form-label" for="answer{{ n.id }}">Réponse</label><textarea class="form-control mb-2" id="answer{{ n.id }}" name="answer" rows="3" maxlength="3000"></textarea>
-<div class="d-flex flex-wrap gap-2"><select class="form-select" style="max-width: 24rem" name="report_id" aria-label="Bulletin joint"><option value="">Aucun bulletin joint</option>{% for r in reports %}<option value="{{ r.id }}">{{ r.title }}</option>{% endfor %}</select><button class="btn btn-primary">Répondre</button></div></form>{% endif %}
-{% if n.status == 'answered' and n.created_by_id == current_user.id %}<form method="post" action="{{ url_for('needs.decide', need_id=n.id) }}">{{ m.csrf() }}<label class="form-label" for="decision{{ n.id }}">Décision prise</label><textarea class="form-control mb-2" id="decision{{ n.id }}" name="decision" rows="2" maxlength="3000" required></textarea><button class="btn btn-primary">Enregistrer la décision</button></form>{% endif %}
-</section>{% else %}<section class="panel"><p class="muted mb-0">Aucun besoin exprimé pour le moment.</p></section>{% endfor %}</div>
-{% if not team %}<div class="col-lg-5 order-1 order-lg-2"><form class="panel" method="post" action="{{ url_for('needs.create') }}">{{ m.csrf() }}<h2>Nouveau besoin</h2>
-<label class="form-label" for="question">Question</label><input class="form-control mb-3" id="question" name="question" maxlength="300" placeholder="Quels outils permettent de tester la détection de fraude sans données réelles ?" required>
-<label class="form-label" for="scope">Périmètre et objectif</label><textarea class="form-control mb-3" id="scope" name="scope" rows="3" maxlength="3000" placeholder="Secteur, période, usage prévu de la réponse"></textarea>
-<label class="form-label" for="keywords">Mots-clés, séparés par des virgules</label><input class="form-control mb-3" id="keywords" name="keywords" maxlength="300" placeholder="fraud, banking, CTGAN">
-<button class="btn btn-primary">Envoyer</button></form></div>{% endif %}</div>
+<div class="head"><div><h1>Besoins de veille</h1><p class="muted">{{ 'Répondez aux questions des décideurs. Elles guident le choix des sources, des mots-clés et des bulletins.' if team else "Posez une question à l'équipe de veille, puis notez la décision prise grâce à sa réponse." }}</p></div></div>
+<div class="{{ 'grid-21' if not team }}">
+<div class="stack">
+{% for n in needs %}<section class="panel" id="besoin-{{ n.id }}"><header>{{ ui.icon('question') }}<h2>{{ n.question }}</h2><span class="status status-{{ n.status }}">{{ n.status_label }}</span></header>
+<div class="body stack">
+  <p class="muted small">{{ n.created_by.username }} · {{ n.created_at|local('%d/%m/%Y') }}{% if n.handled_by %} · suivi par {{ n.handled_by.username }}{% endif %}</p>
+  {% if n.scope %}<p class="prose lines">{{ n.scope }}</p>{% endif %}
+  {% if n.keyword_list %}<div>{% for k in n.keyword_list %}<a class="tag" href="{{ url_for('articles.list_articles', q=k) }}">{{ k }}</a>{% endfor %}</div>{% endif %}
+  {% if n.answered_at %}<div><h3>Réponse du {{ n.answered_at|local('%d/%m/%Y') }}</h3>{% if n.answer %}<p class="prose lines">{{ n.answer }}</p>{% endif %}{% if n.report %}<p><a href="{{ url_for('reports.show', report_id=n.report_id) }}">{{ n.report.title }}</a></p>{% endif %}</div>{% endif %}
+  {% if n.decided_at %}<div><h3>Décision du {{ n.decided_at|local('%d/%m/%Y') }}</h3><p class="prose lines">{{ n.decision }}</p></div>{% endif %}
+  {% if team and n.status == 'new' %}<form method="post" action="{{ url_for('needs.start', need_id=n.id) }}">{{ ui.csrf() }}<button class="btn">Prendre en charge</button></form>{% endif %}
+  {% if team and n.status in ('new', 'in_progress') %}<form method="post" action="{{ url_for('needs.answer', need_id=n.id) }}">{{ ui.csrf() }}
+    <label>Réponse<textarea name="answer" rows="3" maxlength="3000"></textarea></label>
+    <label>Bulletin joint<select name="report_id"><option value="">Aucun</option>{% for r in reports %}<option value="{{ r.id }}">{{ r.title }}</option>{% endfor %}</select></label><button class="btn btn-primary">Répondre</button></form>{% endif %}
+  {% if n.status == 'answered' and n.created_by_id == current_user.id %}<form method="post" action="{{ url_for('needs.decide', need_id=n.id) }}">{{ ui.csrf() }}<label>Décision prise<textarea name="decision" rows="2" maxlength="3000" required></textarea></label><button class="btn btn-primary">Enregistrer la décision</button></form>{% endif %}
+</div></section>{% else %}<section class="panel empty">Aucun besoin exprimé pour le moment.</section>{% endfor %}
+</div>
+{% if not team %}<div><section class="panel" id="nouveau">{{ ui.head('plus', 'Nouveau besoin') }}<form class="body" method="post" action="{{ url_for('needs.create') }}">{{ ui.csrf() }}
+  <label>Question<textarea name="question" rows="2" maxlength="300" placeholder="Quels outils permettent de tester la détection de fraude sans données réelles ?" required></textarea></label>
+  <label>Périmètre et objectif<textarea name="scope" rows="3" maxlength="3000" placeholder="Secteur, période, usage prévu de la réponse"></textarea></label>
+  <label>Mots-clés, séparés par des virgules<input name="keywords" maxlength="300" placeholder="fraud, banking, CTGAN"></label>
+  <button class="btn btn-primary">Envoyer</button></form></section></div>{% endif %}
+</div>
 {% endblock %}

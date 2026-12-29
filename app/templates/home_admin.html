@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}{% set active = users|selectattr('is_active')|list %}
+<div class="head"><div><h1>Tableau de bord</h1><p class="muted">{{ ui.last_run_text(last_run, running) }}</p></div>
+  <a class="btn btn-primary" href="{{ url_for('users.list_users') }}">{{ ui.icon('users') }}Gérer les comptes</a></div>
+<div class="kpis">
+  {{ ui.kpi('users', 'Comptes actifs', active|length, (users|length - active|length) ~ ' désactivé(s)', url_for('users.list_users')) }}
+  {{ ui.kpi('mail', 'Abonnés au bulletin', subscribers, 'réception par e-mail', url_for('reports.list_reports')) }}
+  {{ ui.kpi('globe', 'Sources actives', active_sources, source_errors ~ ' en erreur', hot=source_errors > 0) }}
+  {{ ui.kpi('db', 'Articles collectés', total|nb, 'dans la base', url_for('articles.list_articles', scope='all')) }}
+</div>
+<div class="grid-21">
+  <section class="panel">{{ ui.head('users', 'Comptes', url_for('users.list_users'), 'Gérer') }}<div class="scroll"><table><thead><tr><th>Compte</th><th>Rôle</th><th>Bulletin</th><th>État</th></tr></thead><tbody>
+    {% for u in users %}<tr><td><strong>{{ u.username }}</strong></td><td>{{ ROLE_LABELS[u.role] }}</td><td>{{ 'Abonné' if u.newsletter else 'Non abonné' }}</td><td><span class="status status-{{ 'ok' if u.is_active else 'rejected' }}">{{ 'Actif' if u.is_active else 'Désactivé' }}</span></td></tr>{% endfor %}</tbody></table></div></section>
+  <section class="panel">{{ ui.head('clock', 'Journal des collectes') }}{{ ui.run_list(runs) }}</section>
+</div>
+{% if failing %}<section class="panel">{{ ui.head('globe', 'Sources en erreur') }}<ul class="items">{% for s in failing %}<li><strong>{{ s.name }}</strong><span class="error-text">{{ s.last_error }}</span></li>{% endfor %}</ul></section>{% endif %}
+{% endblock %}

@@ -1,15 +1,16 @@
-{% extends "base.html" %}{% import "_macros.html" as m with context %}
+{% extends "base.html" %}
 {% block title %}Connexion{% endblock %}
-{% block content %}
+{% block public %}
 <div class="login">
-  <h1>Connexion</h1>
-  <p class="muted">Veille sur les données synthétiques et la data augmentation.</p>
-  <form method="post" class="panel">{{ m.csrf() }}
-    <label class="form-label" for="username">Nom d'utilisateur</label>
-    <input class="form-control mb-3" id="username" name="username" autocomplete="username" required autofocus>
-    <label class="form-label" for="password">Mot de passe</label>
-    <input class="form-control mb-3" id="password" name="password" type="password" autocomplete="current-password" required>
-    <button class="btn btn-primary w-100">Se connecter</button>
-  </form>
+  <aside><div class="logo">{{ ui.logo() }}<span>Veille Données<br> Synthétiques</span></div>
+    <p>Outil de veille technologique sur la génération de données synthétiques et la data augmentation.</p></aside>
+  <main>{{ flashes() }}
+    <h1>Connexion</h1>
+    <form method="post" class="panel body">{{ ui.csrf() }}
+      <label>Nom d'utilisateur<input id="username" name="username" autocomplete="username" required autofocus></label>
+      <label>Mot de passe<input id="password" name="password" type="password" autocomplete="current-password" required></label>
+      <button class="btn btn-primary wide">Se connecter</button>
+    </form>
+  </main>
 </div>
 {% endblock %}

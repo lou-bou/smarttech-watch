@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="head"><div><h1>Tableau de bord</h1><p class="muted">{{ ui.last_run_text(last_run, running) }}</p></div>
+  <a class="btn btn-primary" href="{{ url_for('reports.list_reports') }}#nouveau">{{ ui.icon('mail') }}Créer un bulletin</a></div>
+<div class="kpis">
+  {{ ui.kpi('file', 'À valider', pending|nb, 'Commencer le tri', url_for('articles.list_articles', status='pending', sort='relevance'), hot=true, go=true) }}
+  {{ ui.kpi('db', 'Articles collectés', total|nb, relevant|nb ~ ' dans le sujet', url_for('articles.list_articles')) }}
+  {{ ui.kpi('bell', 'Alertes non lues', unread_alerts, rules ~ ' règle(s) de surveillance', url_for('alerts.list_alerts')) }}
+  {{ ui.kpi('ok', 'Articles validés', validated|nb, 'repris dans les bulletins', url_for('articles.list_articles', status='validated')) }}
+</div>
+<div class="grid-21">
+  <section class="panel">{{ ui.head('chart', 'Publications par mois et par thème', url_for('analysis.analyze'), 'Analyse complète') }}<div class="body">{{ ui.monthly_chart(monthly) }}</div></section>
+  <section class="panel">{{ ui.head('tag', 'Répartition par thème') }}<div class="body stack">{{ ui.theme_bars(by_theme) }}<h2>Secteurs cités</h2>{{ ui.bars(sectors) }}</div></section>
+</div>
+<div class="grid-21">
+  <section class="panel cards">{{ ui.head('file', 'Articles à valider en priorité', url_for('articles.list_articles', status='pending', sort='relevance')) }}
+    {% if triage %}<table><thead><tr><th>Article</th><th>Pertinence</th><th>Date</th><th>Décision</th></tr></thead><tbody>
+    {% for a in triage %}<tr><td class="full"><a class="title clamp" href="{{ url_for('articles.show', article_id=a.id) }}">{{ a.title }}</a><span class="muted small">{{ ui.theme(a.theme) }} · {{ a.source.name }}</span></td><td>{{ ui.percent(a.relevance) }}</td><td class="muted nowrap">{{ a.published_at|date_fr }}</td>
+    <td><form class="pair" method="post" action="{{ url_for('articles.review', article_id=a.id) }}">{{ ui.csrf() }}<input type="hidden" name="back" value="/"><button class="btn btn-ok btn-square" name="decision" value="validated" title="Valider" aria-label="Valider">{{ ui.icon('ok') }}</button><button class="btn btn-bad btn-square" name="decision" value="rejected" title="Rejeter" aria-label="Rejeter">{{ ui.icon('no') }}</button></form></td></tr>{% endfor %}</tbody></table>
+    {% else %}<p class="empty">Tout est trié.</p>{% endif %}</section>
+  <section class="panel">{{ ui.head('bell', 'Dernières alertes', url_for('alerts.list_alerts')) }}{{ ui.alert_list(alerts) }}</section>
+</div>
+<div class="grid-2">
+  <section class="panel">{{ ui.head('chip', 'Technologies les plus citées', url_for('analysis.analyze')) }}<div class="body">{{ ui.bars(technologies) }}</div></section>
+  <section class="panel">{{ ui.head('mail', 'Dernier bulletin', url_for('reports.list_reports')) }}{{ ui.report_card(last_report) }}</section>
+</div>
+{% endblock %}

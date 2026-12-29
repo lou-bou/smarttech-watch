@@ -1,30 +1,85 @@
 {% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
 
-{% macro status(article) %}
-<span class="status status-{{ article.status }}">{{ {'validated': '✓', 'rejected': '✕'}.get(article.status, '○') }} {{ article.status_label }}</span>
+{% set PATHS = {
+  'home': 'M3 11 12 4l9 7M5 10v10h5v-6h4v6h5V10', 'file': 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6',
+  'chart': 'M4 20V4M4 20h16M8 16v-4M12 16V8M16 16v-6', 'mail': 'M3 6h18v12H3zM3 7l9 7 9-7',
+  'question': 'M4 5h16v11H9l-5 4zM12 13h.01M10 8.5a2 2 0 1 1 2.6 1.9c-.5.2-.6.5-.6 1',
+  'bell': 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4', 'tag': 'M3 12V4h8l10 10-7 7zM7.5 8h.01',
+  'search': 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4',
+  'globe': 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18',
+  'ok': 'M5 12.5 10 17 19 7', 'no': 'M6 6l12 12M18 6 6 18', 'plus': 'M12 5v14M5 12h14',
+  'db': 'M4 6c0-4 16-4 16 0v12c0 4-16 4-16 0zM4 6c0 4 16 4 16 0M4 12c0 4 16 4 16 0',
+  'chip': 'M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4',
+  'users': 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c0-8 13-8 13 0M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14c2.3 1 3.5 3 3.5 6',
+  'moon': 'M20 14A8.5 8.5 0 0 1 10 4a8.5 8.5 0 1 0 10 10z',
+  'sun': 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M19 5l-1.4 1.4M6.4 17.6 5 19',
+  'exit': 'M14 4H5v16h9M10 12h11M17 8l4 4-4 4', 'menu': 'M4 6h16M4 12h16M4 18h16',
+  'refresh': 'M20 11a8 8 0 0 0-14.5-3.5L3 10M3 4v6h6M4 13a8 8 0 0 0 14.5 3.5L21 14M21 20v-6h-6',
+  'down': 'M12 4v11M7 11l5 5 5-5M4 20h16', 'clock': 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3.5 2'} %}
+{% macro icon(name) %}<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ PATHS[name] }}"/></svg>{% endmacro %}
+
+{% macro logo() %}<svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="8" fill="#2f6fd8"/><rect x="8" y="19" width="5" height="9" rx="1" fill="#fff"/><rect x="15.5" y="13" width="5" height="15" rx="1" fill="#fff"/><rect x="23" y="8" width="5" height="20" rx="1" fill="none" stroke="#fff" stroke-width="1.8" stroke-dasharray="2.6 2"/></svg>{% endmacro %}
+
+{% macro head(name, title, url='', label='') %}<header>{{ icon(name) }}<h2>{{ title }}</h2>{% if url %}<a href="{{ url }}">{{ label or 'Tout voir' }}</a>{% endif %}</header>{% endmacro %}
+
+{% macro kpi(name, label, value, note='', url='', hot=false, go=false) %}
+<{{ 'a href="%s"'|format(url)|safe if url else 'div' }} class="panel {{ 'hot' if hot }}"><span class="box">{{ icon(name) }}</span><span class="muted">{{ label }}</span><b>{{ value }}</b><span class="{{ 'go' if go else 'small muted' }}">{{ note }}</span></{{ 'a' if url else 'div' }}>
 {% endmacro %}
 
-{% macro theme(t) %}{% if t %}<span class="dot dot-{{ t.id }}"></span>{{ t.name }}{% else %}Non classé{% endif %}{% endmacro %}
+{% macro status(article) %}<span class="status status-{{ article.status }}">{{ article.status_label }}</span>{% endmacro %}
+{% macro theme(t) %}{% if t %}<span class="theme c{{ t.id }}">{{ t.name }}</span>{% else %}<span class="theme">Non classé</span>{% endif %}{% endmacro %}
+{% macro percent(value) %}{% set p = (value * 100)|round|int %}<span class="percent"><u><i style="width: {{ p }}%"></i></u>{{ p }}&nbsp;%</span>{% endmacro %}
 
-{% macro bars(rows) %}{% set top = rows[0][1] if rows else 1 %}
-{% for name, n in rows %}
-<div class="bar-row" title="{{ name }} : {{ n }} article(s)"><span>{{ name }}</span>
-  <span class="track"><span class="fill d-block" style="width: {{ (100 * n / top)|round(1) }}%"></span></span>
-  <span class="n">{{ n }}</span></div>
-{% else %}<p class="muted mb-0">Aucune donnée pour le moment.</p>
-{% endfor %}
+{# lignes : (nom, valeur) ; link : filtre de la page Articles à ouvrir #}
+{% macro bars(rows, suffix='') %}{% set top = rows|map(attribute=1)|max if rows else 1 %}
+{% if rows %}<ul class="bars">{% for name, n in rows %}<li><span>{{ name }}</span><b>{{ n|nb }}{{ suffix }}</b><u><i style="width: {{ (100 * n / (top or 1))|round(1) }}%"></i></u></li>{% endfor %}</ul>
+{% else %}<p class="muted">Aucune donnée pour le moment.</p>{% endif %}{% endmacro %}
+
+{% macro theme_bars(rows) %}{% set top = rows|map(attribute=1)|max if rows else 1 %}
+<ul class="bars">{% for t, n in rows %}<li class="c{{ t.id }}"><a href="{{ url_for('articles.list_articles', theme=t.id) }}">{{ t.name }}</a><b>{{ n|nb }}</b><u><i style="width: {{ (100 * n / (top or 1))|round(1) }}%"></i></u></li>{% endfor %}</ul>{% endmacro %}
+
+{% macro monthly_chart(monthly) %}{% set axis = monthly|chart_axis %}
+<div class="legend">{% for s in monthly.series %}<span class="theme c{{ loop.index }}">{{ s.name }}</span>{% endfor %}</div>
+<div class="chart"><div class="axis">{% for v in axis.ticks %}<span style="bottom: {{ 100 * v / axis.top }}%">{{ v }}</span>{% endfor %}</div>
+<div class="plot">{% for v in axis.ticks[1:] %}<hr style="bottom: {{ 100 * v / axis.top }}%">{% endfor %}
+{% for label in monthly.labels %}{% set i = loop.index0 %}<button type="button" class="col {{ 'first' if i < 2 }} {{ 'last' if i > 8 }}" aria-label="{{ label }} : {{ axis.totals[i] }} articles">
+{%- for s in monthly.series|reverse %}{% if s['values'][i] %}<i class="c{{ loop.revindex }}" style="height: {{ (100 * s['values'][i] / axis.top)|round(2) }}%"></i>{% endif %}{% endfor -%}
+<span class="tip"><b>{{ label }} : {{ axis.totals[i] }}</b>{% for s in monthly.series %}<span>{{ s.name }} <b>{{ s['values'][i] }}</b></span>{% endfor %}</span></button>{% endfor %}</div></div>
+<div class="months" aria-hidden="true">{% for label in monthly.labels %}<span>{{ label.split()[0] }}</span>{% endfor %}</div>
 {% endmacro %}
 
-{% macro monthly_chart(monthly) %}
-<div class="legend mb-2">{% for s in monthly.series %}<span><span class="dot dot-{{ loop.index }}"></span>{{ s.name }}</span>{% endfor %}</div>
-<div class="chart-box"><canvas id="monthly" role="img" aria-label="Articles publiés par mois et par thème. Les valeurs sont dans le tableau ci-dessous."></canvas></div>
-<details class="mt-2"><summary class="muted small">Voir les valeurs</summary>
-<div class="table-responsive"><table class="table table-sm mt-2"><thead><tr><th>Mois</th>{% for s in monthly.series %}<th class="num">{{ s.name }}</th>{% endfor %}</tr></thead>
-<tbody>{% for label in monthly.labels %}{% set i = loop.index0 %}<tr><td>{{ label }}</td>{% for s in monthly.series %}<td class="num">{{ s['values'][i] }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div></details>
-<script type="application/json" id="monthly-data">{{ monthly|tojson }}</script>
-{% endmacro %}
+{% macro monthly_table(monthly) %}<details><summary>Voir les valeurs</summary><div class="scroll"><table><thead><tr><th>Mois</th>{% for s in monthly.series %}<th class="num">{{ s.name }}</th>{% endfor %}</tr></thead>
+<tbody>{% for label in monthly.labels %}{% set i = loop.index0 %}<tr><td>{{ label }}</td>{% for s in monthly.series %}<td class="num">{{ s['values'][i] }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div></details>{% endmacro %}
 
-{% macro monthly_script() %}
-<script src="{{ url_for('static', filename='vendor/chart.umd.js') }}"></script>
-<script src="{{ url_for('static', filename='js/monthly.js') }}"></script>
-{% endmacro %}
+{% macro alert_list(alerts) %}<ul class="items">{% for a in alerts %}<li>{{ alert_link(a) }}<span class="muted small">{{ a.rule.label }} · {{ a.article.published_at|date_fr }}</span></li>{% else %}<li class="muted">Aucune alerte non lue.</li>{% endfor %}</ul>{% endmacro %}
+
+{# le décideur n'a pas accès à la fiche d'un article non validé : le lien ouvre la source #}
+{% macro alert_link(a) %}{% if current_user.role == 'decideur_strategique' and a.article.status != 'validated' %}<a class="title clamp" href="{{ a.article.url }}" target="_blank" rel="noopener noreferrer">{{ a.article.title }}</a>{% else %}<a class="title clamp" href="{{ url_for('articles.show', article_id=a.article_id) }}">{{ a.article.title }}</a>{% endif %}{% endmacro %}
+
+{% macro article_list(articles, empty) %}<ul class="items">{% for a in articles %}<li><a class="title clamp" href="{{ url_for('articles.show', article_id=a.id) }}">{{ a.title }}</a><span class="muted small">{{ theme(a.theme) }} · {{ a.source.name }} · {{ a.published_at|date_fr }}</span></li>{% else %}<li class="muted">{{ empty }}</li>{% endfor %}</ul>{% endmacro %}
+
+{% macro need_list(needs, empty) %}<ul class="items">{% for n in needs %}<li class="split"><div><a class="title" href="{{ url_for('needs.list_needs') }}#besoin-{{ n.id }}">{{ n.question }}</a><div class="muted small">{{ n.created_by.username }} · {{ n.created_at|local('%d/%m/%Y') }}</div></div><span class="status status-{{ n.status }}">{{ n.status_label }}</span></li>{% else %}<li class="muted">{{ empty }}</li>{% endfor %}</ul>{% endmacro %}
+
+{% macro run_list(runs) %}<ul class="items">{% for r in runs %}<li><span><strong>{{ r.started_at|local }}</strong> <span class="muted small">{{ r.trigger }}</span></span>
+<span class="muted small">{% if r.finished_at %}{{ r.new_articles }} nouveaux, {{ r.relevant_articles }} dans le sujet, {{ r.alerts_created }} alerte(s){% else %}En cours{% endif %}</span>
+{% for e in r.errors or [] %}<span class="error-text">{{ e }}</span>{% endfor %}</li>{% else %}<li class="muted">Aucune collecte pour le moment.</li>{% endfor %}</ul>{% endmacro %}
+
+{% macro last_run_text(run, running) %}{% if running %}Collecte en cours, la page se met à jour toute seule.{% elif run and run.finished_at %}Dernière collecte le {{ run.finished_at|local }} : {{ run.new_articles }} nouveaux articles, {{ 'aucune erreur' if not run.errors else '%d source(s) en erreur'|format(run.errors|length) }}.{% else %}Aucune collecte pour le moment.{% endif %}{% endmacro %}
+
+{% macro report_card(r, length=420) %}<div class="body stack">{% if r %}<div><a class="title" href="{{ url_for('reports.show', report_id=r.id) }}">{{ r.title }}</a><p class="muted small">{{ r.payload.total }} article(s) validé(s), du {{ r.period_start|date_fr }} au {{ r.period_end|date_fr }}. {{ 'Envoyé le %s.'|format(r.sent_at|date_fr) if r.sent_at else 'Pas encore envoyé.' }}</p></div>
+{% if r.introduction %}<div><h3>Synthèse</h3><p class="prose lines">{{ r.introduction|truncate(length) }}</p></div>{% endif %}
+<div class="row"><a class="btn btn-primary" href="{{ url_for('reports.show', report_id=r.id) }}">Lire</a><a class="btn" href="{{ url_for('reports.pdf', report_id=r.id) }}">{{ icon('down') }}PDF</a></div>{% else %}<p class="muted">Aucun bulletin pour le moment.</p>{% endif %}</div>{% endmacro %}
+
+{% macro collect_button(running) %}<form method="post" action="{{ url_for('articles.collect') }}">{{ csrf() }}<button class="btn btn-primary" {{ 'disabled' if running }}>{{ icon('refresh') }}Lancer la collecte</button></form>{% endmacro %}
+
+{# Choix entre les articles de la veille et les bases en ligne, réservé à l'équipe de veille #}
+{% macro search_switch(live, q) %}{% if current_user.role in ('professionnel_information', 'specialiste_domaine') %}<div class="switch"><a href="{{ url_for('articles.list_articles', q=q or none) }}" {{ 'aria-current=page' if not live }}>{{ icon('db') }}Dans la veille</a><a href="{{ url_for('articles.live_search', q=q or none) }}" {{ 'aria-current=page' if live }}>{{ icon('globe') }}En direct sur le web</a></div>{% endif %}{% endmacro %}
+
+{% macro review_form(article, themes, back='') %}<form method="post" action="{{ url_for('articles.review', article_id=article.id) }}">{{ csrf() }}{% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
+<label>Thème<select name="theme_id">{% if not article.theme_id %}<option value="">Non classé</option>{% endif %}{% for t in themes %}<option value="{{ t.id }}" {{ 'selected' if t.id == article.theme_id }}>{{ t.name }}</option>{% endfor %}</select></label>
+<label>Avis, repris dans le bulletin<textarea name="note" rows="3" maxlength="2000">{{ article.analyst_note or '' }}</textarea></label>
+<div class="row"><button class="btn btn-primary" name="decision" value="validated">{{ icon('ok') }}Valider</button><button class="btn btn-bad" name="decision" value="rejected">{{ icon('no') }}Rejeter</button>{% if article.status != 'pending' %}<button class="btn" name="decision" value="pending">Remettre en attente</button>{% endif %}</div></form>{% endmacro %}
+
+{% macro findings(article) %}{% for label, values in [('Technologies', article.technologies), ('Métriques', article.metrics), ('Secteurs', article.sectors), ('Mots-clés trouvés', article.matched)] %}{% if values %}<p class="muted small" style="margin: 8px 0 3px">{{ label }}</p>{% for v in values %}<span class="tag">{{ v }}</span>{% endfor %}{% endif %}{% endfor %}{% endmacro %}
+
+{% macro article_meta(article) %}{{ theme(article.theme) }} · {{ article.source.name }} ({{ 'source formelle' if article.source.is_formal else 'source informelle' }}{% if article.source.reliability is not none %}, fiabilité {{ '%.1f'|format(article.source.reliability)|replace('.', ',') }}/5{% endif %}) · {{ article.published_at|date_fr }}{% endmacro %}

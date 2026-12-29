@@ -51,8 +51,21 @@ def monthly_by_theme(articles, themes, count=12, today=None):
             "series": [{"name": t.name, "values": list(table[t.id].values())} for t in themes]}
 
 
+def chart_axis(monthly):
+    """Totaux mensuels et graduations rondes de l'histogramme empilé."""
+    totals = [sum(values) for values in zip(*(s["values"] for s in monthly["series"]))] or [0]
+    step = next(s for s in (1, 2, 5, 10, 20, 25, 50, 100, 200, 500, 1000, 5000, 20000) if s * 5 >= max(totals))
+    ticks = range(0, max(totals) + step, step)
+    return {"totals": totals, "ticks": list(ticks), "top": max(ticks[-1], step)}
+
+
 def count_field(articles, field):
     return Counter(v for a in articles for v in (getattr(a, field) or [])).most_common()
+
+
+def theme_totals(articles, themes):
+    counts = Counter(a.theme_id for a in articles)
+    return [(t, counts[t.id]) for t in themes]
 
 
 def rising_terms(articles, today=None, limit=10):
@@ -128,6 +141,7 @@ def overview(only_validated=False):
     return {
         "articles": articles, "themes": themes,
         "monthly": monthly_by_theme(articles, themes),
+        "by_theme": theme_totals(articles, themes),
         "technologies": technology_table(articles),
         "metrics": count_field(articles, "metrics"),
         "sectors": count_field(articles, "sectors"),

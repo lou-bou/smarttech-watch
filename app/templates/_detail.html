@@ -1,0 +1,9 @@
+{% import "_macros.html" as ui with context %}{% set role = current_user.role %}
+<div class="body">{% if role != 'decideur_strategique' %}{{ ui.status(article) }}{% endif %}
+<h2>{{ article.title }}</h2>
+<p class="muted small">{{ ui.article_meta(article) }} · pertinence {{ (article.relevance * 100)|round|int }} %{{ '' if article.is_relevant else ', hors sujet' }}</p>
+<p>{{ article.summary or "La source ne fournit que le titre : ouvrez l'article pour le lire." }}</p>
+{% if article.analyst_note and role != 'specialiste_domaine' %}<h3>Avis du spécialiste</h3><p class="lines">{{ article.analyst_note }}</p>{% endif %}
+<div>{% for v in (article.technologies or []) + (article.metrics or []) + (article.sectors or []) %}<span class="tag">{{ v }}</span>{% endfor %}</div>
+<p class="row" style="gap: 4px 18px; margin-top: 8px"><a href="{{ article.url }}" target="_blank" rel="noopener noreferrer">Lire la source</a><a href="{{ url_for('articles.show', article_id=article.id) }}">Fiche complète</a></p>
+{% if role == 'specialiste_domaine' %}{{ ui.review_form(article, themes, request.full_path if request.endpoint == 'articles.list_articles' else url_for('articles.list_articles')) }}{% endif %}</div>

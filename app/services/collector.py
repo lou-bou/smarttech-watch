@@ -14,7 +14,7 @@ from bs4 import BeautifulSoup
 
 from app.services.text import clean_html, clean_release_notes, is_maintenance
 
-USER_AGENT = "SmartTechWatch/2.0 (projet universitaire de veille)"
+USER_AGENT = "VeilleDonneesSynthetiques/3.0 (projet universitaire de veille)"
 TIMEOUT = 30
 MAX_ITEMS = 100
 MAX_ARXIV = 300  # assez pour couvrir environ un an de publications
@@ -46,19 +46,19 @@ def check_public_url(url):
             raise CollectError("Adresse interne refusée")
 
 
-def fetch(url, accept="*/*", **kwargs):
+def fetch(url, accept="*/*", timeout=TIMEOUT, attempts=3, **kwargs):
     headers = {"User-Agent": USER_AGENT, "Accept": accept}
-    for attempt in range(3):
+    for attempt in range(attempts):
         check_public_url(url)
-        response = requests.get(url, headers=headers, timeout=TIMEOUT,
+        response = requests.get(url, headers=headers, timeout=timeout,
                                 allow_redirects=False, **kwargs)
         hops = 0
         while response.is_redirect and hops < 5:
             target = urljoin(response.url, response.headers["Location"])
             check_public_url(target)
-            response = requests.get(target, headers=headers, timeout=TIMEOUT, allow_redirects=False)
+            response = requests.get(target, headers=headers, timeout=timeout, allow_redirects=False)
             hops += 1
-        if response.status_code in (429, 503) and attempt < 2:
+        if response.status_code in (429, 503) and attempt < attempts - 1:
             time.sleep(5 * (attempt + 1))
             continue
         response.raise_for_status()
@@ -94,7 +94,7 @@ def collect_rss(source, _known):
                "description": description[:5000], "published_at": _date(entry)}
 
 
-def _iso(value):
+def iso_date(value):
     """Date ISO, avec ou sans heure ; None si elle est absente, illisible ou dans le futur."""
     try:
         parsed = datetime.fromisoformat((value or "")[:10])
@@ -114,13 +114,16 @@ def collect_github(source, _known):
                 or re.search(r"\d[.-]?(?:rc|dev|alpha|beta|a|b)\d*$", release["tag_name"], re.I)):
             continue
         yield {"title": f"{project} : nouvelle version {name}", "url": release["html_url"],
-               "description": clean_release_notes(body)[:5000], "published_at": _iso(release["published_at"])}
+               "description": clean_release_notes(body)[:5000], "published_at": iso_date(release["published_at"])}
 
 
 def collect_arxiv(source, _known):
-    response = fetch("https://export.arxiv.org/api/query", params={
-        "search_query": source.url, "start": 0, "max_results": MAX_ARXIV,
-        "sortBy": "submittedDate", "sortOrder": "descending"})
+    return read_arxiv({"search_query": source.url, "start": 0, "max_results": MAX_ARXIV,
+                       "sortBy": "submittedDate", "sortOrder": "descending"})
+
+
+def read_arxiv(params, **options):
+    response = fetch("https://export.arxiv.org/api/query", params=params, **options)
     for entry in _entries(response.content, MAX_ARXIV):
         yield {"title": clean_html(entry.get("title")), "url": entry.get("link", ""),
                "description": clean_html(entry.get("summary")), "published_at": _date(entry)}
@@ -145,32 +148,41 @@ def collect_crossref(source, _known):
 
 def collect_openalex(source, _known):
     today = datetime.now().date()
-    items = fetch("https://api.openalex.org/works", params={
+    return read_openalex({
         "filter": f"title_and_abstract.search:{source.url.replace(',', ' ')},"
                   f"from_publication_date:{today - timedelta(days=HISTORY_DAYS)},to_publication_date:{today},"
                   "type:article,primary_location.source.type:journal|conference",
-        "sort": "publication_date:desc", "per-page": 100,
-        "select": "id,doi,title,publication_date,abstract_inverted_index"}).json()["results"]
+        "sort": "publication_date:desc", "per-page": 100})
+
+
+def read_openalex(params, **options):
+    fields = "id,doi,title,publication_date,abstract_inverted_index"
+    items = fetch("https://api.openalex.org/works", params={**params, "select": fields}, **options).json()["results"]
     for item in items:
         # OpenAlex fournit le résumé sous forme d'index {mot: [positions]}
         words = {i: w for w, places in (item["abstract_inverted_index"] or {}).items() for i in places}
         abstract = clean_html(" ".join(words[i] for i in sorted(words)))
         yield {"title": clean_html(item["title"]), "url": item["doi"] or item["id"],
                "description": re.sub(r"^Abstract\s+", "", abstract)[:5000],
-               "published_at": _iso(item["publication_date"])}
+               "published_at": iso_date(item["publication_date"])}
 
 
 def collect_europepmc(source, _known):
     today = datetime.now().date()
-    items = fetch("https://www.ebi.ac.uk/europepmc/webservices/rest/search", params={
+    return read_europepmc({
         "query": f"({source.url}) AND FIRST_PDATE:[{today - timedelta(days=HISTORY_DAYS)} TO {today}] sort_date:y",
-        "format": "json", "resultType": "core", "pageSize": 100}).json()["resultList"]["result"]
+        "pageSize": 100})
+
+
+def read_europepmc(params, **options):
+    items = fetch("https://www.ebi.ac.uk/europepmc/webservices/rest/search", params={
+        **params, "format": "json", "resultType": "core"}, **options).json()["resultList"]["result"]
     for item in items:
         url = (f"https://doi.org/{item['doi']}" if item.get("doi")
                else f"https://europepmc.org/article/{item['source']}/{item['id']}")
         yield {"title": clean_html(item.get("title")).rstrip("."), "url": url,
-               "description": clean_html(item.get("abstractText"))[:5000],
-               "published_at": _iso(item.get("firstPublicationDate"))}
+               "description": re.sub(r"^Abstract\s+", "", clean_html(item.get("abstractText")))[:5000],
+               "published_at": iso_date(item.get("firstPublicationDate"))}
 
 
 def collect_hackernews(source, _known):
@@ -180,7 +192,7 @@ def collect_hackernews(source, _known):
     for hit in hits:
         discussion = f"https://news.ycombinator.com/item?id={hit['objectID']}"
         yield {"title": clean_html(hit["title"]), "url": hit.get("url") or discussion,
-               "description": clean_html(hit.get("story_text"))[:5000], "published_at": _iso(hit["created_at"])}
+               "description": clean_html(hit.get("story_text"))[:5000], "published_at": iso_date(hit["created_at"])}
 
 
 def _patent_query(expression, today=None):
@@ -221,7 +233,7 @@ def collect_epo(source, known):
         except requests.RequestException:
             pass  # page pas encore en ligne : le titre suffit
         yield {"title": f"Brevet : {row['t']['value'].strip().capitalize()}", "url": url,
-               "description": abstract[:5000], "published_at": _iso(row["d"]["value"])}
+               "description": abstract[:5000], "published_at": iso_date(row["d"]["value"])}
 
 
 def _robots(url):

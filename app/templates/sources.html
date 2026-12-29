@@ -1,26 +1,23 @@
-{% extends "base.html" %}{% import "_macros.html" as m with context %}
+{% extends "base.html" %}
 {% block title %}Sources{% endblock %}
 {% block content %}
-<h1>Sources</h1>
-<p class="muted">La collecte lit chaque source active. Chaque source est notée de 0 à 5 selon quatre critères : autorité (A), dernière mise à jour (M), objectivité (O), organisation de l'information (G).</p>
-<section class="panel mb-4"><div class="table-responsive"><table class="table align-middle mb-0">
+<div class="head"><div><h1>Sources</h1><p class="muted">La collecte lit chaque source active. Chaque source est notée de 0 à 5 selon quatre critères : autorité (A), dernière mise à jour (M), objectivité (O), organisation de l'information (G).</p></div>
+  <div class="row"><a class="btn" href="#nouvelle">{{ ui.icon('plus') }}Ajouter une source</a>{{ ui.collect_button(false) }}</div></div>
+<section class="panel span"><div class="scroll"><table>
 <thead><tr><th>Source</th><th>Type</th>{% for label in criteria.values() %}<th class="num"><abbr title="{{ label }}">{{ 'AMOG'[loop.index0] }}</abbr></th>{% endfor %}<th class="num">Moyenne</th><th class="num">Articles</th><th class="num">Retenus</th><th>Dernière lecture</th><th></th></tr></thead><tbody>
 {% for s in sources %}{% set n = counts.get(s.id, (0, 0)) %}
-<tr class="{{ 'opacity-50' if not s.is_active }}"><td>{% if s.source_type in ('RSS', 'Website') %}<a href="{{ s.url }}" target="_blank" rel="noopener noreferrer">{{ s.name }}</a>{% else %}{{ s.name }}<div class="meta">{{ s.url|truncate(90) }}</div>{% endif %}{% if s.note %}<div class="meta">{{ s.note }}</div>{% endif %}{% if s.last_error %}<div class="small text-danger">{{ s.last_error }}</div>{% endif %}</td>
-<td>{{ types.get(s.source_type, s.source_type).split(' (')[0] }}<div class="meta">{{ 'Formelle' if s.is_formal else 'Informelle' }}</div></td>{% for c in criteria %}<td class="num">{{ s[c] if s[c] is not none else '–' }}</td>{% endfor %}<td class="num">{{ '%.1f'|format(s.reliability)|replace('.', ',') if s.reliability is not none else '–' }}</td><td class="num">{{ n[0] }}</td><td class="num">{{ n[1] }}</td><td>{{ s.last_checked|local('%d/%m à %H:%M') }}{% if s.is_active %}<div class="meta">{{ {1: 'toutes les heures', 24: 'une fois par jour', 168: 'une fois par semaine'}.get(s.interval_hours, 'toutes les %d h' % s.interval_hours) }}</div>{% endif %}</td>
-<td><div class="d-flex gap-2 justify-content-end"><form method="post" action="{{ url_for('sources.toggle_source', source_id=s.id) }}">{{ m.csrf() }}<button class="btn btn-sm btn-outline-secondary">{{ 'Désactiver' if s.is_active else 'Activer' }}</button></form>
-{% if not n[0] %}<form method="post" action="{{ url_for('sources.delete_source', source_id=s.id) }}" onsubmit="return confirm('Supprimer cette source ?')">{{ m.csrf() }}<button class="btn btn-sm btn-outline-danger">Supprimer</button></form>{% endif %}</div></td></tr>
+<tr class="{{ 'off' if not s.is_active }}"><td style="min-width: 250px">{% if s.source_type in ('RSS', 'Website') %}<a class="title" href="{{ s.url }}" target="_blank" rel="noopener noreferrer">{{ s.name }}</a>{% else %}<span class="title">{{ s.name }}</span>{% if s.source_type in types %}<div class="muted small" style="overflow-wrap: anywhere">{{ s.url|truncate(90) }}</div>{% endif %}{% endif %}{% if s.note %}<div class="muted small">{{ s.note }}</div>{% endif %}{% if s.last_error %}<div class="error-text">{{ s.last_error }}</div>{% endif %}</td>
+<td>{{ types.get(s.source_type, s.source_type).split(' (')[0] }}<div class="muted small">{{ 'Formelle' if s.is_formal else 'Informelle' }}</div></td>{% for c in criteria %}<td class="num">{{ s[c] if s[c] is not none else '–' }}</td>{% endfor %}<td class="num"><strong>{{ '%.1f'|format(s.reliability)|replace('.', ',') if s.reliability is not none else '–' }}</strong></td><td class="num">{{ n[0] }}</td><td class="num">{{ n[1] }}</td><td class="nowrap">{% if s.source_type in types %}{{ s.last_checked|local('%d/%m à %H:%M') }}{% if s.is_active %}<div class="muted small">{{ {1: 'toutes les heures', 24: 'une fois par jour', 168: 'une fois par semaine'}.get(s.interval_hours, 'toutes les %d h' % s.interval_hours) }}</div>{% endif %}{% else %}Ajouts à la main{% endif %}</td>
+<td>{% if s.source_type in types %}<div class="pair"><form method="post" action="{{ url_for('sources.toggle_source', source_id=s.id) }}">{{ ui.csrf() }}<input type="hidden" name="back" value="1"><button class="btn btn-small">{{ 'Désactiver' if s.is_active else 'Activer' }}</button></form>
+{% if not n[0] %}<form method="post" action="{{ url_for('sources.delete_source', source_id=s.id) }}" data-confirm="Supprimer cette source ?">{{ ui.csrf() }}<button class="btn btn-bad btn-small">Supprimer</button></form>{% endif %}</div>{% endif %}</td></tr>
 {% endfor %}</tbody></table></div></section>
-<div class="row g-4">
-<div class="col-lg-6"><form class="panel" method="post" action="{{ url_for('sources.add_source') }}">{{ m.csrf() }}<h2>Ajouter une source</h2>
-  <label class="form-label" for="name">Nom</label><input class="form-control mb-3" id="name" name="name" maxlength="150" required>
-  <label class="form-label" for="source_type">Type</label><select class="form-select mb-3" id="source_type" name="source_type">{% for k, v in types.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select>
-  <label class="form-label" for="url">Adresse, ou requête pour une API</label><input class="form-control mb-3" id="url" name="url" maxlength="500" placeholder="https://exemple.com/feed.xml" required>
-  <div class="row g-2 mb-3">{% for c, label in criteria.items() %}<div class="col-6"><label class="form-label" for="{{ c }}">{{ label }} (0 à 5)</label><input class="form-control" id="{{ c }}" name="{{ c }}" type="number" min="0" max="5" value="3" required></div>{% endfor %}</div>
-  <label class="form-label" for="is_formal">Nature</label><select class="form-select mb-3" id="is_formal" name="is_formal"><option value="1">Formelle (recherche, brevet, organisme officiel)</option><option value="0" selected>Informelle (blog, presse, forum)</option></select>
-  <button class="btn btn-primary">Ajouter</button></form></div>
-<div class="col-lg-6"><section class="panel"><h2>Journal des collectes</h2>
-{% for r in runs %}<div class="item py-2"><strong>{{ r.started_at|local }}</strong> <span class="meta">{{ r.trigger }}</span>
-<div class="meta">{% if r.finished_at %}{{ r.new_articles }} nouveaux, {{ r.relevant_articles }} dans le sujet, {{ r.alerts_created }} alerte(s){% else %}En cours{% endif %}</div>
-{% for e in r.errors or [] %}<div class="small text-danger">{{ e }}</div>{% endfor %}</div>{% else %}<p class="muted mb-0">Aucune collecte pour le moment.</p>{% endfor %}</section></div></div>
+<div class="grid-2">
+<section class="panel" id="nouvelle">{{ ui.head('plus', 'Ajouter une source') }}<form class="body" method="post" action="{{ url_for('sources.add_source') }}">{{ ui.csrf() }}
+  <label>Nom<input name="name" maxlength="150" required></label>
+  <div class="fields"><label>Type<select name="source_type">{% for k, v in types.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
+  <label>Nature<select name="is_formal"><option value="1">Formelle (recherche, brevet, organisme officiel)</option><option value="0" selected>Informelle (blog, presse, forum)</option></select></label></div>
+  <label>Adresse, ou requête pour une API<input name="url" maxlength="500" placeholder="https://exemple.com/feed.xml" required></label>
+  <div class="fields">{% for c, label in criteria.items() %}<label>{{ label }} (0 à 5)<input name="{{ c }}" type="number" min="0" max="5" value="3" required></label>{% endfor %}</div>
+  <button class="btn btn-primary">Ajouter</button></form></section>
+<section class="panel">{{ ui.head('clock', 'Journal des collectes') }}{{ ui.run_list(runs) }}</section></div>
 {% endblock %}

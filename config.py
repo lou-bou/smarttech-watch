@@ -24,6 +24,7 @@ class Config:
         "DATABASE_URL", "sqlite:///" + os.path.join(DATA_DIR, "smarttech.db")
     )
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+    SESSION_COOKIE_NAME = "veille_session"
     SESSION_COOKIE_SAMESITE = "Lax"
     SESSION_COOKIE_HTTPONLY = True
 

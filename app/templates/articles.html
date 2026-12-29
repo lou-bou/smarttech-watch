@@ -1,55 +1,33 @@
-{% extends "base.html" %}{% import "_macros.html" as m with context %}
+{% extends "base.html" %}
 {% set role = current_user.role %}
 {% block title %}Articles{% endblock %}
 {% block content %}
-<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
-  <div><h1 class="mb-1">Articles</h1>
-    <p class="muted mb-0">{{ page.total }} résultat(s){% if running %} · collecte en cours, la page se met à jour toute seule{% endif %}</p></div>
-  <div class="d-flex gap-2">
-    <a class="btn btn-outline-secondary" href="{{ url_for('articles.export_csv', **filters) }}">Exporter en CSV</a>
-    {% if role == 'professionnel_information' %}
-    <form method="post" action="{{ url_for('articles.collect') }}">{{ m.csrf() }}<button class="btn btn-primary" {{ 'disabled' if running }}>Lancer la collecte</button></form>
-    {% elif role == 'specialiste_domaine' %}
-    <form method="post" action="{{ url_for('articles.classify') }}">{{ m.csrf() }}<button class="btn btn-primary">Relancer l'analyse</button></form>
-    {% endif %}
-  </div>
-</div>
+<div class="head"><div><h1>Articles</h1><p class="muted">{{ page.total|nb }} résultat(s){% if running %} · collecte en cours, la page se met à jour toute seule{% endif %}</p></div>
+  <div class="row"><a class="btn" href="{{ url_for('articles.export_csv', **filters) }}">{{ ui.icon('down') }}Exporter en CSV</a>
+    {% if role == 'professionnel_information' %}{{ ui.collect_button(running) }}
+    {% elif role == 'specialiste_domaine' %}<form method="post" action="{{ url_for('articles.classify') }}" data-wait="Analyse en cours…">{{ ui.csrf() }}<button class="btn">{{ ui.icon('refresh') }}Relancer l'analyse</button></form>{% endif %}</div></div>
 
-<form class="panel mb-4"><div class="row g-2 align-items-end">
-  <div class="col-md-4"><label class="form-label small" for="q">Recherche</label><input class="form-control" id="q" name="q" type="search" value="{{ filters.q }}" placeholder="Ex. : fraud" aria-describedby="q-help"></div>
-  <div class="col-6 col-md-4"><label class="form-label small" for="theme">Thème</label><select class="form-select" id="theme" name="theme"><option value="">Tous</option>{% for t in themes %}<option value="{{ t.id }}" {{ 'selected' if filters.theme == t.id|string }}>{{ t.name }}</option>{% endfor %}</select></div>
-  <div class="col-6 col-md-4"><label class="form-label small" for="source">Source</label><select class="form-select" id="source" name="source"><option value="">Toutes</option>{% for s in sources %}<option value="{{ s.id }}" {{ 'selected' if filters.source == s.id|string }}>{{ s.name }}</option>{% endfor %}</select></div>
-  {% if role != 'decideur_strategique' %}
-  <div class="col-6 col-md-2"><label class="form-label small" for="status">Statut</label><select class="form-select" id="status" name="status"><option value="">Tous</option>{% for k, v in statuses.items() %}<option value="{{ k }}" {{ 'selected' if filters.status == k }}>{{ v }}</option>{% endfor %}</select></div>
-  <div class="col-6 col-md-2"><label class="form-label small" for="scope">Pertinence</label><select class="form-select" id="scope" name="scope"><option value="">Dans le sujet</option><option value="off" {{ 'selected' if filters.scope == 'off' }}>Hors sujet (filtrés)</option><option value="all" {{ 'selected' if filters.scope == 'all' }}>Tout</option></select></div>
-  {% endif %}
-  <div class="col-6 col-md-2"><label class="form-label small" for="from">Du</label><input class="form-control" type="date" id="from" name="from" value="{{ filters.from }}"></div>
-  <div class="col-6 col-md-2"><label class="form-label small" for="to">Au</label><input class="form-control" type="date" id="to" name="to" value="{{ filters.to }}"></div>
-  <div class="col-6 col-md-2"><label class="form-label small" for="sort">Tri</label><select class="form-select" id="sort" name="sort"><option value="">{{ "Titre d'abord" if filters.q else 'Plus récents' }}</option>{% if filters.q %}<option value="recent" {{ 'selected' if filters.sort == 'recent' }}>Plus récents</option>{% endif %}<option value="relevance" {{ 'selected' if filters.sort == 'relevance' }}>Plus pertinents</option></select></div>
-  <div class="col-6 col-md-2 d-flex gap-2"><button class="btn btn-primary flex-fill">Filtrer</button>{% if filters %}<a class="btn btn-outline-secondary" href="{{ url_for('articles.list_articles') }}" aria-label="Effacer les filtres">✕</a>{% endif %}</div>
-</div><p class="meta mt-2 mb-0" id="q-help">La plupart des articles sont en anglais : cherchez par exemple « fraud » plutôt que « fraude ».</p></form>
+<form class="panel body span" role="search">
+  <div class="search">{{ ui.search_switch(false, filters.q) }}
+    <input name="q" type="search" value="{{ filters.q }}" placeholder="Rechercher un mot, par exemple : fraud" aria-label="Rechercher dans la veille" aria-describedby="q-help"><button class="btn btn-primary">{{ ui.icon('search') }}Rechercher</button></div>
+  <div class="chips">{% for t in themes %}{% set on = filters.theme == t.id|string %}<a href="{{ url_for('articles.list_articles', **dict(filters, theme=none if on else t.id)) }}" {{ 'aria-current=true' if on }}>{{ ui.theme(t) }}</a>{% endfor %}</div>
+  {% if filters.theme %}<input type="hidden" name="theme" value="{{ filters.theme }}">{% endif %}
+  <details style="margin-top: 8px" {{ 'open' if filters.source or filters.status or filters.scope or filters.from or filters.to or filters.sort }}><summary>Plus de filtres</summary><div class="filters">
+    {% if role != 'decideur_strategique' %}
+    <label>Statut<select name="status"><option value="">Tous</option>{% for k, v in statuses.items() %}<option value="{{ k }}" {{ 'selected' if filters.status == k }}>{{ v }}</option>{% endfor %}</select></label>
+    <label>Pertinence<select name="scope"><option value="">Dans le sujet</option><option value="off" {{ 'selected' if filters.scope == 'off' }}>Hors sujet (filtrés)</option><option value="all" {{ 'selected' if filters.scope == 'all' }}>Tout</option></select></label>{% endif %}
+    <label>Source<select name="source"><option value="">Toutes</option>{% for s in sources %}<option value="{{ s.id }}" {{ 'selected' if filters.source == s.id|string }}>{{ s.name }}</option>{% endfor %}</select></label>
+    <label>Du<input type="date" name="from" value="{{ filters.from }}"></label><label>Au<input type="date" name="to" value="{{ filters.to }}"></label>
+    <label>Tri<select name="sort"><option value="">{{ "Titre d'abord" if filters.q else 'Plus récents' }}</option>{% if filters.q %}<option value="recent" {{ 'selected' if filters.sort == 'recent' }}>Plus récents</option>{% endif %}<option value="relevance" {{ 'selected' if filters.sort == 'relevance' }}>Plus pertinents</option></select></label>
+    <div class="pair"><button class="btn btn-primary">Appliquer</button>{% if filters %}<a class="btn" href="{{ url_for('articles.list_articles') }}">Effacer</a>{% endif %}</div></div></details>
+  <p class="muted small" id="q-help" style="margin-top: 6px">La plupart des articles sont en anglais : cherchez par exemple « fraud » plutôt que « fraude ».</p>
+</form>
 
-<section class="panel">
-{% for a in page.items %}
-<article class="item">
-  <div class="d-flex justify-content-between gap-3"><a class="item-title" href="{{ url_for('articles.show', article_id=a.id) }}">{{ a.title }}</a>{% if role != 'decideur_strategique' %}{{ m.status(a) }}{% endif %}</div>
-  <div class="meta mb-1">{{ m.theme(a.theme) }} · {{ a.source.name }} · {{ a.published_at|date_fr }} · pertinence {{ (a.relevance * 100)|round|int }} %</div>
-  {% if a.summary %}<p class="prose mb-1">{{ a.summary|truncate(380) }}</p>{% endif %}
-  <div>{% for t in (a.technologies or []) + (a.sectors or []) %}<span class="tag">{{ t }}</span>{% endfor %}</div>
-  {% if role == 'specialiste_domaine' %}
-  <form method="post" action="{{ url_for('articles.review', article_id=a.id) }}" class="d-flex gap-2 mt-1">{{ m.csrf() }}<input type="hidden" name="back" value="{{ request.full_path }}">
-    {% if a.status != 'validated' %}<button class="btn btn-sm btn-outline-success" name="decision" value="validated">Valider</button>{% endif %}
-    {% if a.status != 'rejected' %}<button class="btn btn-sm btn-outline-danger" name="decision" value="rejected">Rejeter</button>{% endif %}
-  </form>{% endif %}
-</article>
-{% else %}<p class="muted mb-0">Aucun article ne correspond. {{ 'Élargissez les filtres.' if filters else "Les articles apparaîtront ici après la collecte et la validation." }}</p>
-{% endfor %}
-</section>
-
-{% if page.pages > 1 %}
-<nav class="mt-3" aria-label="Pages"><ul class="pagination justify-content-center flex-wrap">
-  {% for p in page.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=2) %}
-  {% if p %}<li class="page-item {{ 'active' if p == page.page }}"><a class="page-link" href="{{ url_for('articles.list_articles', page=p, **filters) }}">{{ p }}</a></li>{% else %}<li class="page-item disabled"><span class="page-link">…</span></li>{% endif %}
-  {% endfor %}</ul></nav>
-{% endif %}
+{% if page.items %}<div class="master">
+<section class="panel cards"><table><thead><tr><th>Article</th><th>Pertinence</th>{% if role != 'decideur_strategique' %}<th>Statut</th>{% endif %}</tr></thead><tbody>
+{% for a in page.items %}<tr class="{{ 'current' if a.id == selected.id }}"><td class="full"><a class="title clamp" data-article="{{ a.id }}" href="{{ url_for('articles.show', article_id=a.id) }}">{{ a.title }}</a><span class="muted small">{{ ui.theme(a.theme) }} · {{ a.source.name }} · {{ a.published_at|date_fr }}</span></td><td>{{ ui.percent(a.relevance) }}</td>{% if role != 'decideur_strategique' %}<td>{{ ui.status(a) }}</td>{% endif %}</tr>{% endfor %}</tbody></table>
+{% if page.pages > 1 %}<nav class="pages" aria-label="Pages">{% for p in page.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=2) %}{% if p %}<a href="{{ url_for('articles.list_articles', page=p, **filters) }}" {{ 'aria-current=page' if p == page.page }}>{{ p }}</a>{% else %}<span>…</span>{% endif %}{% endfor %}</nav>{% endif %}</section>
+<aside class="panel detail" id="detail" aria-label="Article sélectionné" aria-live="polite">{% with article = selected %}{% include "_detail.html" %}{% endwith %}</aside></div>
+{% else %}<section class="panel empty">Aucun article ne correspond. {{ 'Élargissez les filtres.' if filters else "Les articles apparaîtront ici après la collecte et la validation." }}
+{% if filters.q and role in ('professionnel_information', 'specialiste_domaine') %}<a href="{{ url_for('articles.live_search', q=filters.q) }}">Chercher « {{ filters.q }} » en direct sur le web</a>{% endif %}</section>{% endif %}
 {% endblock %}

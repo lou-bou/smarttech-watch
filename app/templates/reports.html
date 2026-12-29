@@ -1,16 +1,23 @@
-{% extends "base.html" %}{% import "_macros.html" as m with context %}
+{% extends "base.html" %}
 {% block title %}Bulletins{% endblock %}
 {% block content %}
-<h1>Bulletins de veille</h1>
-<div class="row g-4"><div class="col-lg-7"><section class="panel">
-{% for r in reports %}<div class="item"><a class="item-title" href="{{ url_for('reports.show', report_id=r.id) }}">{{ r.title }}</a><div class="meta">{% if r.scope %}{{ r.scope }} · {% endif %}{{ r.period_start|date_fr }} au {{ r.period_end|date_fr }} · {{ r.payload.total }} article(s) · {{ 'envoyé à %d abonné(s) le %s' % (r.sent_to, r.sent_at|date_fr) if r.sent_at else 'pas encore envoyé' }} · <a href="{{ url_for('reports.pdf', report_id=r.id) }}">PDF</a></div></div>
-{% else %}<p class="muted mb-0">Aucun bulletin pour le moment.</p>{% endfor %}</section></div>
-<div class="col-lg-5">
-{% if current_user.role == 'specialiste_domaine' %}<form class="panel mb-4" method="post" action="{{ url_for('reports.create') }}">{{ m.csrf() }}<h2>Créer un bulletin</h2><p class="muted">Le bulletin reprend les articles validés publiés dans la période ({{ validated }} validés au total).</p>
-<label class="form-label" for="title">Titre</label><input class="form-control mb-3" id="title" name="title" maxlength="200" placeholder="Bulletin de veille du {{ end|date_fr }}">
-<div class="row g-2 mb-3"><div class="col"><label class="form-label" for="start">Du</label><input class="form-control" type="date" id="start" name="start" value="{{ start }}" required></div><div class="col"><label class="form-label" for="end">Au</label><input class="form-control" type="date" id="end" name="end" value="{{ end }}" required></div></div>
-<div class="row g-2 mb-3"><div class="col"><label class="form-label" for="theme_id">Thème</label><select class="form-select" id="theme_id" name="theme_id"><option value="">Tous</option>{% for t in themes %}<option value="{{ t.id }}">{{ t.name }}</option>{% endfor %}</select></div><div class="col"><label class="form-label" for="sector">Secteur</label><select class="form-select" id="sector" name="sector"><option value="">Tous</option>{% for s in sectors %}<option>{{ s }}</option>{% endfor %}</select></div></div>
-{% for name, label in texts.items() %}<label class="form-label" for="{{ name }}">{{ label }}</label><textarea class="form-control mb-3" id="{{ name }}" name="{{ name }}" rows="{{ 4 if loop.first else 2 }}" maxlength="3000"></textarea>
-{% endfor %}<button class="btn btn-primary">Créer le bulletin</button></form>{% endif %}
-<form class="panel" method="post" action="{{ url_for('auth.newsletter') }}">{{ m.csrf() }}<h2>Réception par e-mail</h2><p class="muted">{{ 'Vous êtes abonné avec' if current_user.newsletter else "Vous n'êtes pas abonné. Adresse :" }} {{ current_user.email }}. {{ subscribers }} abonné(s) au total.</p><button class="btn btn-outline-secondary btn-sm">{{ 'Me désabonner' if current_user.newsletter else "M'abonner" }}</button></form></div></div>
+<div class="head"><div><h1>Bulletins de veille</h1><p class="muted">Synthèses des articles validés, consultables ici, en PDF ou par e-mail.</p></div></div>
+<div class="{{ 'grid-2' if current_user.role == 'specialiste_domaine' else 'grid-21' }}">
+  <div class="stack">
+    <section class="panel">{{ ui.head('mail', 'Bulletins publiés') }}<ul class="items">
+      {% for r in reports %}<li class="split"><div><a class="title" href="{{ url_for('reports.show', report_id=r.id) }}">{{ r.title }}</a><div class="muted small">{% if r.scope %}{{ r.scope }} · {% endif %}{{ r.period_start|date_fr }} au {{ r.period_end|date_fr }} · {{ r.payload.total }} article(s) · {{ 'envoyé à %d abonné(s) le %s' % (r.sent_to, r.sent_at|date_fr) if r.sent_at else 'pas encore envoyé' }}</div></div><a class="btn btn-small" href="{{ url_for('reports.pdf', report_id=r.id) }}">{{ ui.icon('down') }}PDF</a></li>
+      {% else %}<li class="muted">Aucun bulletin pour le moment.</li>{% endfor %}</ul></section>
+    {% if current_user.role == 'specialiste_domaine' %}{{ self.subscription() }}{% endif %}
+  </div>
+  {% if current_user.role == 'specialiste_domaine' %}
+  <section class="panel" id="nouveau">{{ ui.head('plus', 'Créer un bulletin') }}<form class="body" method="post" action="{{ url_for('reports.create') }}">{{ ui.csrf() }}
+    <p class="muted" style="margin-bottom: 12px">Le bulletin reprend les articles validés publiés dans la période ({{ validated }} validés au total).</p>
+    <label>Titre<input name="title" maxlength="200" placeholder="Bulletin de veille du {{ end|date_fr }}"></label>
+    <div class="fields"><label>Du<input type="date" name="start" value="{{ start }}" required></label><label>Au<input type="date" name="end" value="{{ end }}" required></label>
+      <label>Thème<select name="theme_id"><option value="">Tous</option>{% for t in themes %}<option value="{{ t.id }}">{{ t.name }}</option>{% endfor %}</select></label>
+      <label>Secteur<select name="sector"><option value="">Tous</option>{% for s in sectors %}<option>{{ s }}</option>{% endfor %}</select></label></div>
+    {% for name, label in texts.items() %}<label>{{ label }}<textarea name="{{ name }}" rows="{{ 4 if loop.first else 2 }}" maxlength="3000"></textarea></label>{% endfor %}
+    <button class="btn btn-primary">Créer le bulletin</button></form></section>
+  {% else %}<div>{% block subscription %}<section class="panel">{{ ui.head('bell', 'Réception par e-mail') }}<form class="body stack" method="post" action="{{ url_for('auth.newsletter') }}">{{ ui.csrf() }}<p>{{ 'Vous êtes abonné avec' if current_user.newsletter else "Vous n'êtes pas abonné. Adresse :" }} {{ current_user.email }}. <span class="muted">{{ subscribers }} abonné(s) au total.</span></p><div><button class="btn">{{ 'Me désabonner' if current_user.newsletter else "M'abonner" }}</button></div></form></section>{% endblock %}</div>{% endif %}
+</div>
 {% endblock %}

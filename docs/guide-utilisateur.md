@@ -1,5 +1,20 @@
 # Guide d'utilisation
 
+Chaque rôle a son propre tableau de bord, qui montre d'abord ce qu'il a à faire. Le menu est à gauche ; sur
+téléphone, il s'ouvre avec le bouton « Menu ». Le mode sombre se règle en bas du menu.
+
+## Recherche en direct
+
+Réservée au professionnel de l'information et au spécialiste du domaine.
+
+1. **Articles > En direct sur le web** : saisissez quelques mots en anglais. L'outil interroge arXiv, OpenAlex et
+   Europe PMC sur les deux dernières années.
+2. **Ajouter** place une publication dans la veille. Elle est analysée comme les autres et attend une validation.
+3. Une publication déjà connue porte la mention « Déjà dans la veille ».
+
+Si une base ne répond pas, les résultats des autres s'affichent. Sans connexion internet, un message le signale et
+la recherche dans la veille continue de fonctionner.
+
 ## Professionnel de l'information
 
 1. **Besoins** : prenez en charge les questions des décideurs, puis répondez avec un texte ou un bulletin.
@@ -14,7 +29,8 @@ Exemple de requête arXiv : `abs:"synthetic data" AND abs:privacy`
 ## Spécialiste du domaine
 
 1. **Articles** : filtrez sur « En attente » et triez par pertinence.
-2. Ouvrez un article, corrigez le thème si besoin, écrivez un avis, puis validez ou rejetez.
+2. Choisissez un article : son résumé s'affiche à droite de la liste. Corrigez le thème si besoin, écrivez un avis, puis validez ou rejetez.
+   L'article suivant s'affiche aussitôt, et « Annuler » revient sur la dernière décision.
 3. Le filtre « Hors sujet » montre ce que l'outil a écarté. Valider un article le récupère.
 4. **Thèmes** : ajoutez ou retirez des mots-clés, puis relancez l'analyse. À partir de 20 articles
    validés et 20 rejetés, l'analyse apprend aussi de vos décisions.
@@ -38,7 +54,7 @@ Exemple de requête arXiv : `abs:"synthetic data" AND abs:privacy`
 
 ## Test utilisateur
 
-Trois personnes ont essayé l'outil le 29 décembre 2026, sur une copie installée sous Windows 11 en suivant le
+Trois personnes ont essayé l'outil le 29 décembre 2026, avec la première version de l'interface, sur une copie installée sous Windows 11 en suivant le
 README. L'installation s'est terminée sans erreur.
 
 | Tâche | Résultat |

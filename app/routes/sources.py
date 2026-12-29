@@ -1,4 +1,4 @@
-from flask import Blueprint, flash, redirect, render_template, request, url_for
+from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 from sqlalchemy import func
 
 from app import db
@@ -51,6 +51,8 @@ def add_source():
 @roles_required("professionnel_information")
 def toggle_source(source_id):
     source = db.get_or_404(Source, source_id)
+    if source.source_type not in SOURCE_TYPES:
+        abort(400)  # recherche en direct : la collecte ne sait pas lire cette source
     source.is_active = not source.is_active
     db.session.commit()
     flash(f"{source.name} : {'activée' if source.is_active else 'désactivée'}.", "success")

@@ -1,21 +1,20 @@
-{% extends "base.html" %}{% import "_macros.html" as m with context %}
+{% extends "base.html" %}
 {% block title %}Analyse{% endblock %}
 {% block content %}
-<h1>Analyse et tendances</h1>
-<p class="muted">Calculée sur {{ articles|length }} articles {{ 'validés' if decider else 'dans le sujet, hors articles rejetés' }}.</p>
-<div class="row g-4">
-<div class="col-12"><section class="panel"><h2>Publications par mois et par thème</h2>{{ m.monthly_chart(monthly) }}
-<p class="meta mt-2 mb-0">À lire avec prudence : chaque source ne garde en ligne que ses éléments les plus récents, donc les mois anciens sont sous-représentés.</p></section></div>
-<div class="col-lg-6"><section class="panel h-100"><h2>Métriques de fidélité et de vie privée citées</h2>{{ m.bars(metrics) }}</section></div>
-<div class="col-lg-6"><section class="panel h-100"><h2>Secteurs concernés</h2>{{ m.bars(sectors) }}
-  <p class="meta mt-2 mb-0">Un article peut citer plusieurs métriques ou secteurs.</p></section></div>
-<div class="col-12"><section class="panel"><h2>Part de voix des plateformes</h2><p class="muted">Répartition des mentions entre les outils suivis. Les publications des éditeurs sur leur propre outil ne comptent pas.</p>
-{% for name, n, share in voice %}<div class="bar-row" title="{{ name }} : {{ n }} article(s)"><span>{{ name }}</span><span class="track"><span class="fill d-block" style="width: {{ (100 * share / voice[0][2])|round(1) }}%"></span></span><span class="n">{{ (100 * share)|round|int }} %</span></div>{% else %}<p class="muted mb-0">Aucune plateforme citée pour le moment.</p>{% endfor %}
-{% if voice %}<p class="meta mt-2 mb-0">{{ voice|sum(attribute=1) }} mentions au total. Avec peu de mentions, un écart de quelques points n'est pas significatif.</p>{% endif %}</section></div>
-<div class="col-12"><section class="panel"><h2>Expressions en hausse</h2><p class="muted">Part des articles qui les citent : 3 derniers mois contre les 9 mois précédents.</p>
-{% if rising %}<div class="table-responsive"><table class="table mb-0"><thead><tr><th>Expression</th><th class="num">3 derniers mois</th><th class="num">9 mois précédents</th></tr></thead><tbody>{% for r in rising %}<tr><td><a href="{{ url_for('articles.list_articles', q=r.term) }}">{{ r.term }}</a></td><td class="num">{{ '%.1f'|format(r.share_recent * 100)|replace('.', ',') }} % ({{ r.recent }})</td><td class="num">{{ '%.1f'|format(r.share_older * 100)|replace('.', ',') }} % ({{ r.older }})</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="muted mb-0">Pas encore assez d'articles datés pour comparer deux périodes.</p>{% endif %}</section></div>
-<div class="col-12"><section class="panel"><h2>Tableau comparatif des technologies</h2><div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Technologie</th><th>Type</th><th class="num">Articles</th><th class="num">Dont avec métriques</th><th>Secteurs principaux</th><th>Dernière actualité</th><th>Dernière version</th></tr></thead><tbody>
-{% for t in technologies %}<tr><td>{{ t.name }}</td><td>{{ t.type }}</td><td class="num">{{ t.count }}</td><td class="num">{{ t.privacy }}</td><td>{{ t.sectors|join(', ') or '–' }}</td><td>{% if t.latest %}<a href="{{ url_for('articles.show', article_id=t.latest.id) }}">{{ t.latest.published_at|date_fr }}</a>{% else %}–{% endif %}</td><td>{% if t.release %}<a href="{{ url_for('articles.show', article_id=t.release.id) }}">{{ t.release.title.split(': nouvelle version ')[1] }}</a> <span class="meta">{{ t.release.published_at|date_fr }}</span>{% else %}–{% endif %}</td></tr>{% endfor %}</tbody></table></div></section></div>
+<div class="head"><div><h1>Analyse et tendances</h1><p class="muted">Calculée sur {{ articles|length|nb }} articles {{ 'validés' if decider else 'dans le sujet, hors articles rejetés' }}.</p></div></div>
+<div class="grid-21">
+  <section class="panel">{{ ui.head('chart', 'Publications par mois et par thème') }}<div class="body">{{ ui.monthly_chart(monthly) }}
+    <p class="muted small" style="margin: 12px 0 4px">À lire avec prudence : chaque source ne garde en ligne que ses éléments les plus récents, donc les mois anciens sont sous-représentés.</p>{{ ui.monthly_table(monthly) }}</div></section>
+  <section class="panel">{{ ui.head('tag', 'Répartition par thème') }}<div class="body stack">{{ ui.theme_bars(by_theme) }}<h2>Secteurs concernés</h2>{{ ui.bars(sectors) }}</div></section>
 </div>
+<div class="grid-2">
+  <section class="panel">{{ ui.head('chip', 'Métriques de fidélité et de vie privée citées') }}<div class="body">{{ ui.bars(metrics) }}<p class="muted small" style="margin-top: 12px">Un article peut citer plusieurs métriques ou secteurs.</p></div></section>
+  <section class="panel">{{ ui.head('chart', 'Part de voix des plateformes') }}<div class="body"><p class="muted small" style="margin-bottom: 12px">Répartition des mentions entre les outils suivis. Les publications des éditeurs sur leur propre outil ne comptent pas.</p>
+    {% if voice %}<ul class="bars">{% for name, n, share in voice %}<li title="{{ n }} article(s)"><span>{{ name }}</span><b>{{ (100 * share)|round|int }}&nbsp;%</b><u><i style="width: {{ (100 * share / voice[0][2])|round(1) }}%"></i></u></li>{% endfor %}</ul>
+    <p class="muted small" style="margin-top: 12px">{{ voice|sum(attribute=1) }} mentions au total. Avec peu de mentions, un écart de quelques points n'est pas significatif.</p>{% else %}<p class="muted">Aucune plateforme citée pour le moment.</p>{% endif %}</div></section>
+</div>
+<section class="panel span">{{ ui.head('chart', 'Expressions en hausse') }}<p class="body muted small" style="padding-bottom: 4px">Part des articles qui les citent : 3 derniers mois contre les 9 mois précédents.</p>
+  {% if rising %}<div class="scroll"><table><thead><tr><th>Expression</th><th class="num">3 derniers mois</th><th class="num">9 mois précédents</th></tr></thead><tbody>{% for r in rising %}<tr><td><a href="{{ url_for('articles.list_articles', q=r.term) }}">{{ r.term }}</a></td><td class="num">{{ '%.1f'|format(r.share_recent * 100)|replace('.', ',') }} % ({{ r.recent }})</td><td class="num">{{ '%.1f'|format(r.share_older * 100)|replace('.', ',') }} % ({{ r.older }})</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="empty">Pas encore assez d'articles datés pour comparer deux périodes.</p>{% endif %}</section>
+<section class="panel">{{ ui.head('chip', 'Tableau comparatif des technologies') }}<div class="scroll"><table><thead><tr><th>Technologie</th><th>Type</th><th class="num">Articles</th><th class="num">Avec métriques</th><th>Secteurs principaux</th><th>Dernière actualité</th><th>Dernière version</th></tr></thead><tbody>
+{% for t in technologies %}<tr><td><strong>{{ t.name }}</strong></td><td>{{ t.type }}</td><td class="num">{{ t.count }}</td><td class="num">{{ t.privacy }}</td><td>{{ t.sectors|join(', ') or '–' }}</td><td>{% if t.latest %}<a href="{{ url_for('articles.show', article_id=t.latest.id) }}">{{ t.latest.published_at|date_fr }}</a>{% else %}–{% endif %}</td><td>{% if t.release %}<a href="{{ url_for('articles.show', article_id=t.release.id) }}">{{ t.release.title.split(': nouvelle version ')[1] }}</a> <span class="muted small nowrap">{{ t.release.published_at|date_fr }}</span>{% else %}–{% endif %}</td></tr>{% endfor %}</tbody></table></div></section>
 {% endblock %}
-{% block scripts %}{{ m.monthly_script() }}{% endblock %}

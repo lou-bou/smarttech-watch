@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="head"><div><h1>Tableau de bord</h1><p class="muted">Uniquement des informations validées par le spécialiste du domaine.</p></div>
+  <a class="btn btn-primary" href="{{ url_for('needs.list_needs') }}#nouveau">{{ ui.icon('question') }}Poser une question</a></div>
+<div class="kpis">
+  {{ ui.kpi('mail', 'Dernier bulletin', last_report.created_at|date_fr if last_report else '–', 'Lire le bulletin' if last_report else 'aucun pour le moment', url_for('reports.show', report_id=last_report.id) if last_report else '', go=last_report is not none) }}
+  {{ ui.kpi('question', 'Réponses reçues', open_needs, 'Noter votre décision' if open_needs else 'aucune en attente', url_for('needs.list_needs'), hot=open_needs > 0, go=open_needs > 0) }}
+  {{ ui.kpi('bell', 'Alertes non lues', unread_alerts, rules ~ ' règle(s) de surveillance', url_for('alerts.list_alerts')) }}
+  {{ ui.kpi('ok', 'Articles validés', validated|nb, 'à consulter', url_for('articles.list_articles')) }}
+</div>
+<div class="grid-21">
+  <section class="panel">{{ ui.head('mail', 'Dernier bulletin', url_for('reports.list_reports'), 'Tous les bulletins') }}{{ ui.report_card(last_report, 700) }}
+    {% if last_report and last_report.introduction %}<div class="body" style="padding-top: 0">{% if last_report.recommendations %}<h3>Recommandations</h3><p class="prose lines">{{ last_report.recommendations|truncate(500) }}</p>{% endif %}</div>{% endif %}</section>
+  <div class="stack">
+    <section class="panel">{{ ui.head('question', 'Vos questions', url_for('needs.list_needs')) }}{{ ui.need_list(needs, "Aucune question. Posez-en une à l'équipe de veille.") }}</section>
+    <section class="panel">{{ ui.head('bell', 'Dernières alertes', url_for('alerts.list_alerts')) }}{{ ui.alert_list(alerts[:4]) }}</section>
+  </div>
+</div>
+<div class="grid-21">
+  <section class="panel">{{ ui.head('file', 'Derniers articles validés', url_for('articles.list_articles')) }}{{ ui.article_list(recent, 'Aucun article validé pour le moment.') }}</section>
+  <section class="panel">{{ ui.head('tag', 'Répartition par thème', url_for('analysis.analyze'), 'Analyse') }}<div class="body stack">{{ ui.theme_bars(by_theme) }}<h2>Technologies citées</h2>{{ ui.bars(technologies) }}</div></section>
+</div>
+{% endblock %}

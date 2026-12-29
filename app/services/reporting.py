@@ -79,7 +79,7 @@ class _Pdf(FPDF):
         self.set_y(-14)
         self.set_font("DejaVu", size=8)
         self.set_text_color(110)
-        self.cell(0, 6, f"SmartTech Watch · page {self.page_no()}/{{nb}}", align="C")
+        self.cell(0, 6, f"Veille Données Synthétiques · page {self.page_no()}/{{nb}}", align="C")
 
 
 def render_pdf(report):

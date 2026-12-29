@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Recherche en direct{% endblock %}
+{% block content %}
+{% set down = bases.items()|selectattr(1, 'none')|map(attribute=0)|list %}
+<div class="head"><div><h1>Recherche en direct</h1><p class="muted">Interroge arXiv, OpenAlex et Europe PMC sur les deux dernières années. Ajoutez à la veille ce qui vous intéresse.</p></div></div>
+<form class="panel body span" role="search" data-wait="Recherche en cours…"><div class="search">{{ ui.search_switch(true, q) }}
+  <input name="q" type="search" value="{{ q }}" placeholder="Par exemple : synthetic data fraud" aria-label="Rechercher sur le web" maxlength="200" required><button class="btn btn-primary">{{ ui.icon('search') }}Rechercher</button></div>
+  <p class="muted small" style="margin-top: 10px">Ces bases sont en anglais. Tous les mots saisis doivent être présents.</p></form>
+{% if down %}<div class="flash flash-warning" role="status"><span>{% if down|length == bases|length %}Aucune base ne répond. Vérifiez la connexion internet ; la recherche dans la veille fonctionne toujours.{% else %}Pas de réponse pour le moment : {{ down|join(', ') }}. Les autres résultats sont affichés.{% endif %}</span></div>{% endif %}
+<p id="live-message" role="status" class="sr-only"></p>
+{% if results %}<section class="panel cards"><header>{{ ui.icon('globe') }}<h2>{{ results|length }} résultats</h2><span class="muted small">{% for base, n in bases.items() if n is not none %}{{ base }} {{ n }}{{ ' · ' if not loop.last }}{% endfor %}</span></header>
+<table><thead><tr><th>Publication</th><th>Base</th><th>Date</th><th></th></tr></thead><tbody>
+{% for r in results %}<tr><td class="full"><a class="title clamp" href="{{ r.url }}" target="_blank" rel="noopener noreferrer">{{ r.title }}</a><span class="muted small clamp clamp-1">{{ r.description|truncate(260) }}</span></td><td class="nowrap">{{ r.base }}</td><td class="muted nowrap">{{ r.published_at|date_fr }}</td>
+<td>{% if r.known %}<a class="status status-known" href="{{ url_for('articles.show', article_id=r.known.id) }}">Déjà dans la veille</a>{% else %}<form method="post" action="{{ url_for('articles.live_add') }}" data-add>{{ ui.csrf() }}<input type="hidden" name="item" value="{{ r.token }}"><button class="btn btn-small">{{ ui.icon('plus') }}Ajouter</button></form>{% endif %}</td></tr>{% endfor %}</tbody></table></section>
+{% elif q and down|length < bases|length %}<section class="panel empty">Aucun résultat. Essayez avec moins de mots, ou en anglais.</section>{% endif %}
+{% endblock %}

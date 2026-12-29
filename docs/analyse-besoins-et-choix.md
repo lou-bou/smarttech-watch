@@ -33,6 +33,7 @@ Un quatrième compte, l'administrateur, gère seulement les utilisateurs.
 | Besoin | Choix | Raison | Autre option écartée |
 |---|---|---|---|
 | Interface web | Flask | Suffisant pour une dizaine de pages, simple à installer | Django, plus lourd pour ce volume |
+| Mise en page | Feuille de style écrite pour le projet | Fonctionne hors connexion, légère, modes clair et sombre | Bootstrap, utilisé dans la première version |
 | Stockage | SQLite | Un seul fichier, aucun serveur à installer | PostgreSQL, utile à partir de plusieurs équipes |
 | Collecte | API publiques et RSS, puis BeautifulSoup | Une API change moins souvent qu'une page web | Scrapy, prévu pour des milliers de pages |
 | Filtrage et classement | Mots-clés pondérés et TF-IDF (scikit-learn) | Résultat explicable et modifiable par le spécialiste | Grand modèle de langage : coût et décisions difficiles à justifier |

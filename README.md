@@ -1,4 +1,4 @@
-# SmartTech Watch
+# Veille Données Synthétiques
 
 Outil de veille technologique sur la **génération de données synthétiques et la data augmentation**
 (module Veille Technologique, Master 1 Big Data Analytics, USTHB, sujet 5).
@@ -46,7 +46,8 @@ python run.py
 
 `init` crée les comptes, les thèmes et les sources ; on peut la relancer sans risque.
 Ouvrez ensuite http://127.0.0.1:5000. Si le dossier `data` contient déjà `smarttech.db`,
-l'outil s'ouvre avec des articles, sans connexion internet.
+l'outil s'ouvre avec des articles, sans connexion internet. Seules la collecte et la recherche en direct
+ont besoin du réseau.
 
 | Compte | Mot de passe | Rôle |
 |---|---|---|
@@ -63,7 +64,7 @@ Ces comptes servent à la démonstration : changez-les avant toute mise en ligne
 |---|---|
 | `flask --app run collect` | Lance une collecte complète (environ une minute) |
 | `flask --app run classify` | Réanalyse tous les articles |
-| `python -m pytest` | Lance les 92 tests |
+| `python -m pytest` | Lance les 105 tests |
 | `python evaluation/evaluer.py -v` | Mesure la qualité du filtrage et liste les erreurs |
 
 La collecte se lance aussi seule toutes les heures tant que l'application tourne. Chaque source a son propre
@@ -95,6 +96,7 @@ app/services/summarizer.py   résumé automatique (principe de TextRank)
 app/services/analytics.py    tendances et tableau comparatif
 app/services/alerting.py     alertes
 app/services/reporting.py    bulletins, PDF et newsletter
+app/services/live.py         recherche en direct dans les bases scientifiques
 app/services/pipeline.py     enchaînement des étapes
 app/services/taxonomy.py     thèmes, mots-clés, technologies et sources de départ
 app/routes/, app/templates/  interface web

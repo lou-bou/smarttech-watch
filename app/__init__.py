@@ -81,6 +81,14 @@ def create_app(config=Config):
             open_needs = count_waiting(current_user)
         return {"unread_alerts": unread, "open_needs": open_needs, "ROLE_LABELS": models.ROLE_LABELS}
 
+    from app.services.analytics import chart_axis
+    app.add_template_filter(chart_axis)
+
+    @app.template_filter("nb")
+    def nb(value):
+        """Sépare les milliers par une espace insécable : 2 235."""
+        return f"{value:,}".replace(",", "\u00a0")
+
     @app.template_filter("date_fr")
     def date_fr(value, fmt="%d/%m/%Y"):
         return value.strftime(fmt) if value else "Non précisée"

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="head"><div><h1>Tableau de bord</h1><p class="muted">{{ ui.last_run_text(last_run, running) }}</p></div>
+  <div class="row"><a class="btn" href="{{ url_for('articles.live_search') }}">{{ ui.icon('globe') }}Chercher en direct</a>{{ ui.collect_button(running) }}</div></div>
+<div class="kpis">
+  {{ ui.kpi('question', 'Besoins à traiter', open_needs, 'Répondre aux décideurs' if open_needs else 'aucun en attente', url_for('needs.list_needs'), hot=open_needs > 0, go=open_needs > 0) }}
+  {{ ui.kpi('globe', 'Sources actives', active_sources, source_errors ~ ' en erreur', url_for('sources.list_sources'), hot=source_errors > 0) }}
+  {{ ui.kpi('db', 'Articles collectés', total|nb, relevant|nb ~ ' dans le sujet', url_for('articles.list_articles')) }}
+  {{ ui.kpi('bell', 'Alertes non lues', unread_alerts, rules ~ ' règle(s) de surveillance', url_for('alerts.list_alerts')) }}
+</div>
+<div class="grid-21">
+  <section class="panel">{{ ui.head('db', 'État des sources', url_for('sources.list_sources')) }}<div class="scroll"><table><thead><tr><th>Source</th><th>Nature</th><th class="num">Articles</th><th>Dernière lecture</th><th>État</th></tr></thead><tbody>
+    {% for s in sources %}<tr><td>{{ s.name }}{% if s.last_error %}<div class="error-text">{{ s.last_error }}</div>{% endif %}</td><td>{{ 'Formelle' if s.is_formal else 'Informelle' }}</td><td class="num">{{ counts.get(s.id, 0) }}</td><td class="nowrap">{{ s.last_checked|local('%d/%m à %H:%M') }}</td><td>{% if s.last_error %}<span class="status status-rejected">Erreur</span>{% elif s.last_checked %}<span class="status status-ok">OK</span>{% else %}<span class="status status-pending">Jamais lue</span>{% endif %}</td></tr>{% endfor %}</tbody></table></div></section>
+  <div class="stack">
+    <section class="panel">{{ ui.head('question', 'Besoins en attente', url_for('needs.list_needs')) }}{{ ui.need_list(needs, 'Aucune question en attente.') }}</section>
+    <section class="panel">{{ ui.head('clock', 'Journal des collectes') }}{{ ui.run_list(runs) }}</section>
+  </div>
+</div>
+<div class="grid-21">
+  <section class="panel">{{ ui.head('chart', 'Publications par mois et par thème', url_for('analysis.analyze'), 'Analyse complète') }}<div class="body">{{ ui.monthly_chart(monthly) }}</div></section>
+  <section class="panel">{{ ui.head('bell', 'Dernières alertes', url_for('alerts.list_alerts')) }}{{ ui.alert_list(alerts) }}</section>
+</div>
+<section class="panel">{{ ui.head('file', 'Publications les plus récentes', url_for('articles.list_articles')) }}{{ ui.article_list(recent, 'Lancez une collecte pour remplir cette liste.') }}</section>
+{% endblock %}

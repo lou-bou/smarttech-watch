@@ -1,51 +1,52 @@
-<!DOCTYPE html>
+{% import "_macros.html" as ui with context %}<!DOCTYPE html>
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{% block title %}Tableau de bord{% endblock %} · SmartTech Watch</title>
+    <title>{% block title %}Tableau de bord{% endblock %} · Veille Données Synthétiques</title>
     {% if running %}<meta http-equiv="refresh" content="8">{% endif %}
-    <link rel="icon" href="data:,">
-    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap.min.css') }}">
+    <link rel="icon" href="{{ url_for('static', filename='logo.svg') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script>document.documentElement.className = "js"; document.documentElement.dataset.theme = localStorage.getItem("theme") || "light";</script>
 </head>
 <body>
-{% macro link(endpoint, label) %}
-<li class="nav-item"><a class="nav-link text-nowrap {{ 'active' if request.blueprint == endpoint.split('.')[0] }}" href="{{ url_for(endpoint) }}">{{ label }}</a></li>
+{% macro link(endpoint, icon, label, count=0) %}
+<a href="{{ url_for(endpoint) }}" {{ 'aria-current=page' if request.blueprint == endpoint.split('.')[0] }}>{{ ui.icon(icon) }}<span>{{ label }}{% if count %} <span class="badge">{{ count }}</span>{% endif %}</span></a>
 {% endmacro %}
-<nav class="navbar navbar-expand-xl navbar-dark" aria-label="Navigation principale">
-  <div class="container-xl">
-    <a class="navbar-brand fw-semibold" href="{{ url_for('main.dashboard') }}">SmartTech Watch</a>
-    {% if current_user.is_authenticated %}
-    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav" aria-label="Ouvrir le menu"><span class="navbar-toggler-icon"></span></button>
-    <div class="collapse navbar-collapse" id="nav">
-      <ul class="navbar-nav me-auto">
-        {{ link('main.dashboard', 'Tableau de bord') }}
-        {% if current_user.role == 'professionnel_information' %}{{ link('sources.list_sources', 'Sources') }}{% endif %}
-        {% if current_user.role != 'administrateur' %}<li class="nav-item"><a class="nav-link text-nowrap {{ 'active' if request.blueprint == 'needs' }}" href="{{ url_for('needs.list_needs') }}">Besoins{% if open_needs %} <span class="badge text-bg-light">{{ open_needs }}</span>{% endif %}</a></li>{% else %}{{ link('users.list_users', 'Utilisateurs') }}{% endif %}
-        {{ link('articles.list_articles', 'Articles') }}
-        {% if current_user.role == 'specialiste_domaine' %}{{ link('themes.list_themes', 'Thèmes') }}{% endif %}
-        {{ link('analysis.analyze', 'Analyse') }}
-        {{ link('reports.list_reports', 'Bulletins') }}
-        <li class="nav-item"><a class="nav-link text-nowrap {{ 'active' if request.blueprint == 'alerts' }}" href="{{ url_for('alerts.list_alerts') }}">Alertes{% if unread_alerts %} <span class="badge text-bg-light">{{ unread_alerts }}</span>{% endif %}</a></li>
-      </ul>
-      <form method="post" action="{{ url_for('auth.logout') }}" class="d-flex align-items-center gap-3">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <span class="text-white small text-nowrap" title="{{ ROLE_LABELS[current_user.role] }}">{{ current_user.username }}</span>
-        <button class="btn btn-outline-light btn-sm">Déconnexion</button>
-      </form>
+{% macro flashes() %}
+{% for category, message in get_flashed_messages(with_categories=true) %}
+<div class="flash flash-{{ category }}" role="status">{% if message is mapping %}<span>{{ message.text }}</span>{% if message.undo %}<form method="post" action="{{ url_for('articles.review', article_id=message.undo) }}">{{ ui.csrf() }}<input type="hidden" name="back" value="{{ request.full_path }}"><button name="decision" value="{{ message.previous }}">Annuler</button></form>{% endif %}{% else %}<span>{{ message }}</span>{% endif %}
+<button type="button" data-do="close" aria-label="Fermer">{{ ui.icon('no') }}</button></div>
+{% endfor %}
+{% endmacro %}
+{% if current_user.is_authenticated %}{% set role = current_user.role %}
+<a class="skip" href="#contenu">Aller au contenu</a>
+<div class="app">
+  <div class="side">
+    <a class="logo" href="{{ url_for('main.dashboard') }}">{{ ui.logo() }}<span>Veille Données<br> Synthétiques</span></a>
+    <button type="button" class="side-btn burger" data-do="menu" aria-controls="menu" aria-expanded="false">{{ ui.icon('menu') }}Menu</button>
+    <div class="menu" id="menu">
+      <nav aria-label="Menu principal">
+        {{ link('main.dashboard', 'home', 'Tableau de bord') }}
+        {{ link('articles.list_articles', 'file', 'Articles') }}
+        {{ link('analysis.analyze', 'chart', 'Analyse') }}
+        {{ link('reports.list_reports', 'mail', 'Bulletins') }}
+        {% if role != 'administrateur' %}{{ link('needs.list_needs', 'question', 'Besoins', open_needs) }}{% endif %}
+        {{ link('alerts.list_alerts', 'bell', 'Alertes', unread_alerts) }}
+        {% if role == 'professionnel_information' %}{{ link('sources.list_sources', 'db', 'Sources') }}{% endif %}
+        {% if role == 'specialiste_domaine' %}{{ link('themes.list_themes', 'tag', 'Thèmes') }}{% endif %}
+        {% if role == 'administrateur' %}{{ link('users.list_users', 'users', 'Utilisateurs') }}{% endif %}
+      </nav>
+      <div class="me"><div><b>{{ current_user.username }}</b>{{ ROLE_LABELS[role] }}</div>
+        <button type="button" class="side-btn to-dark" data-do="theme">{{ ui.icon('moon') }}Mode sombre</button>
+        <button type="button" class="side-btn to-light" data-do="theme">{{ ui.icon('sun') }}Mode clair</button>
+        <form method="post" action="{{ url_for('auth.logout') }}">{{ ui.csrf() }}<button class="side-btn">{{ ui.icon('exit') }}Déconnexion</button></form>
+      </div>
     </div>
-    {% endif %}
   </div>
-</nav>
-<main class="container-xl py-4">
-    {% for category, message in get_flashed_messages(with_categories=true) %}
-    <div class="alert alert-{{ category }} alert-dismissible" role="status">{{ message }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button></div>
-    {% endfor %}
-    {% block content %}{% endblock %}
-</main>
-<script src="{{ url_for('static', filename='vendor/bootstrap.bundle.min.js') }}"></script>
-{% block scripts %}{% endblock %}
+  <main id="contenu">{{ flashes() }}{% block content %}{% endblock %}</main>
+</div>
+{% else %}{% block public %}<main>{{ flashes() }}{{ self.content() }}</main>{% endblock %}{% endif %}
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
 </body>
 </html>

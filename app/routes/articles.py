@@ -9,7 +9,8 @@ from flask_login import current_user, login_required
 from app import db
 from app.decorators import roles_required
 from app.models import STATUS_LABELS, Article, CollectionRun, Source, Theme, now
-from app.services import jobs
+from app.routes.auth import safe_next
+from app.services import jobs, live
 from app.services.pipeline import classify_all
 
 articles = Blueprint("articles", __name__)
@@ -61,10 +62,12 @@ def _filtered_query():
 @articles.route("/")
 @login_required
 def list_articles():
-    filters = {k: v for k, v in request.args.items() if k != "page" and v}
+    filters = {k: v for k, v in request.args.items() if k not in ("page", "sel") and v}
+    page = _filtered_query().paginate(per_page=20, error_out=False)
+    wanted = request.args.get("sel", type=int)  # article affiché à droite de la liste
     return render_template(
-        "articles.html",
-        page=_filtered_query().paginate(per_page=20, error_out=False),
+        "articles.html", page=page,
+        selected=next((a for a in page.items if a.id == wanted), page.items[0] if page.items else None),
         themes=Theme.query.order_by(Theme.id).all(),
         sources=Source.query.order_by(Source.name).all(),
         statuses=STATUS_LABELS, filters=filters,
@@ -98,7 +101,8 @@ def show(article_id):
     article = db.get_or_404(Article, article_id)
     if current_user.role == "decideur_strategique" and article.status != "validated":
         abort(404)
-    return render_template("article.html", article=article,
+    template = "_detail.html" if "panel" in request.args else "article.html"
+    return render_template(template, article=article,
                            themes=Theme.query.order_by(Theme.id).all())
 
 
@@ -129,7 +133,7 @@ def review(article_id):
     decision = request.form.get("decision")
     if decision not in STATUS_LABELS:
         abort(400)
-    article.status = decision
+    previous, article.status = article.status, decision
     article.reviewed_at = now() if decision != "pending" else None
     article.reviewed_by_id = current_user.id if decision != "pending" else None
     if "note" in request.form:
@@ -140,8 +144,28 @@ def review(article_id):
     if decision == "validated":
         article.is_relevant = True
     db.session.commit()
-    flash(f"« {article.title[:80]} » : {article.status_label.lower()}.", "success")
-    back = request.form.get("back", "")
-    if back.startswith("/articles/") and "\\" not in back:
-        return redirect(back)
+    flash({"text": f"« {article.title[:80]} » : {article.status_label.lower()}.",
+           "undo": article.id if previous != decision else None, "previous": previous}, "success")
+    return redirect(safe_next(request.form.get("back")) or url_for("articles.show", article_id=article.id))
+
+
+@articles.route("/live")
+@roles_required("professionnel_information", "specialiste_domaine")
+def live_search():
+    q = request.args.get("q", "").strip()[:200]
+    results, bases = live.search(q)
+    return render_template("live.html", q=q, results=results, bases=bases)
+
+
+@articles.route("/live/add", methods=["POST"])
+@roles_required("professionnel_information", "specialiste_domaine")
+def live_add():
+    article = live.add(request.form.get("item", ""))
+    if not article:
+        abort(400)
+    text = "Article ajouté à la veille." if article.is_relevant else (
+        "Article ajouté, mais le filtre le juge hors sujet : validez-le pour le garder dans la veille.")
+    if request.headers.get("X-Requested-With") == "fetch":  # ajout sans recharger la page
+        return {"url": url_for("articles.show", article_id=article.id), "text": text}
+    flash(text, "success" if article.is_relevant else "warning")
     return redirect(url_for("articles.show", article_id=article.id))
