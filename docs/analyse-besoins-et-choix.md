@@ -55,3 +55,15 @@ Limites : 60 articles donnent un ordre de grandeur, pas une valeur exacte, et le
 sur quatre. C'est pourquoi le spécialiste valide chaque article et peut corriger son thème.
 Les expressions sur le trafic réseau ont été ajoutées après cette mesure ; `python evaluation/evaluer.py` donne
 les valeurs actuelles.
+
+Le modèle appris a été activé le 29 décembre 2026, avec 20 articles validés et 20 rejetés. Sur les mêmes 60 articles,
+dont aucun n'a servi à l'apprentissage, l'effet est faible mais positif.
+
+| Mesure | Sans le modèle appris | Avec |
+|---|---|---|
+| Précision | 91 % | 91 % |
+| Rappel | 92 % | 94 % |
+| Thème correct | 73 % | 73 % |
+
+Cela correspond à un seul article de plus retrouvé. Le modèle devrait devenir plus utile avec davantage de décisions
+du spécialiste.
