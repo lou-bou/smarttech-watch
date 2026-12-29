@@ -189,3 +189,15 @@ def test_mise_a_jour_d_une_ancienne_base(tmp_path):
         assert tonic.is_active and Theme.query.count() == 4
         db.session.remove()
         db.engine.dispose()
+
+
+def test_recherche_titre_d_abord(login, make_article):
+    make_article(title="Vendor risk in banks", description="It mentions fraud once.",
+                 published_at=datetime(2026, 12, 20))
+    make_article(title="Synthetic data for bank fraud", description="Synthetic records.",
+                 published_at=datetime(2026, 1, 5))
+    client = login("specialiste")
+    page = client.get("/articles/?q=fraud&scope=all").text
+    assert page.index("Synthetic data for bank fraud") < page.index("Vendor risk in banks")
+    page = client.get("/articles/?q=fraud&scope=all&sort=recent").text
+    assert page.index("Vendor risk in banks") < page.index("Synthetic data for bank fraud")

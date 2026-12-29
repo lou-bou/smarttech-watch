@@ -35,7 +35,8 @@ def _filtered_query():
             query = query.filter_by(is_relevant=True)
         if args.get("status") in STATUS_LABELS:
             query = query.filter_by(status=args["status"])
-    for word in args.get("q", "").split()[:8]:  # tous les mots doivent être présents
+    words = args.get("q", "").split()[:8]
+    for word in words:  # tous les mots doivent être présents
         query = query.filter(
             Article.title.icontains(word, autoescape=True)
             | Article.description.icontains(word, autoescape=True)
@@ -51,6 +52,9 @@ def _filtered_query():
         query = query.filter(Article.published_at < _date(args["to"]) + timedelta(days=1))
     if args.get("sort") == "relevance":
         return query.order_by(Article.relevance.desc(), Article.id.desc())
+    if words and args.get("sort") != "recent":  # d'abord les titres qui contiennent les mots cherchés
+        in_title = sum(db.case((Article.title.icontains(w, autoescape=True), 1), else_=0) for w in words)
+        query = query.order_by(in_title.desc())
     return query.order_by(Article.published_at.is_(None), Article.published_at.desc(), Article.id.desc())
 
 

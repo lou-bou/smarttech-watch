@@ -52,7 +52,7 @@ Ces comptes servent à la démonstration : changez-les avant toute mise en ligne
 |---|---|
 | `flask --app run collect` | Lance une collecte complète (environ une minute) |
 | `flask --app run classify` | Réanalyse tous les articles |
-| `python -m pytest` | Lance les 91 tests |
+| `python -m pytest` | Lance les 92 tests |
 | `python evaluation/evaluer.py -v` | Mesure la qualité du filtrage et liste les erreurs |
 
 La collecte se lance aussi seule toutes les heures tant que l'application tourne. Chaque source a son propre

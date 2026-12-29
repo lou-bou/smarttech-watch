@@ -36,15 +36,20 @@ Exemple de requête arXiv : `abs:"synthetic data" AND abs:privacy`
 - Vous pouvez changer une adresse e-mail, un rôle ou un mot de passe, et désactiver un compte. Son travail reste dans l'outil.
 - Vous ne pouvez ni désactiver votre propre compte ni changer votre rôle.
 
-## Grille de test utilisateur
+## Test utilisateur
 
-À faire remplir par deux ou trois personnes extérieures au projet, sans les aider.
+Trois personnes ont essayé l'outil le 29 décembre 2026, sur une copie installée sous Windows 11 en suivant le
+README. L'installation s'est terminée sans erreur.
 
-| Tâche | Réussie (oui/non) | Temps | Remarque |
-|---|---|---|---|
-| Trouver un article sur la fraude bancaire | | | |
-| Valider un article avec un avis | | | |
-| Créer une alerte sur « CTGAN » | | | |
-| Télécharger le dernier bulletin en PDF | | | |
+| Tâche | Résultat |
+|---|---|
+| Trouver un article sur la fraude bancaire | Réussie, avec une réserve |
+| Valider un article avec un avis | Réussie |
+| Créer une alerte sur « CTGAN » | Réussie |
+| Télécharger le dernier bulletin en PDF | Réussie |
 
-Question finale : qu'est-ce qui vous a gêné ?
+Les testeurs n'ont rien signalé de gênant ou de peu clair.
+
+Réserve : un article choisi pour la première tâche portait sur les banques, mais ne citait la fraude qu'en passant.
+La recherche classait en effet les résultats par date. Elle montre maintenant d'abord les articles dont le titre
+contient les mots cherchés, et une aide rappelle que la plupart des articles sont en anglais.

@@ -16,7 +16,7 @@
 </div>
 
 <form class="panel mb-4"><div class="row g-2 align-items-end">
-  <div class="col-md-4"><label class="form-label small" for="q">Recherche</label><input class="form-control" id="q" name="q" type="search" value="{{ filters.q }}" placeholder="Ex. : privacy banking"></div>
+  <div class="col-md-4"><label class="form-label small" for="q">Recherche</label><input class="form-control" id="q" name="q" type="search" value="{{ filters.q }}" placeholder="Ex. : fraud" aria-describedby="q-help"></div>
   <div class="col-6 col-md-4"><label class="form-label small" for="theme">Thème</label><select class="form-select" id="theme" name="theme"><option value="">Tous</option>{% for t in themes %}<option value="{{ t.id }}" {{ 'selected' if filters.theme == t.id|string }}>{{ t.name }}</option>{% endfor %}</select></div>
   <div class="col-6 col-md-4"><label class="form-label small" for="source">Source</label><select class="form-select" id="source" name="source"><option value="">Toutes</option>{% for s in sources %}<option value="{{ s.id }}" {{ 'selected' if filters.source == s.id|string }}>{{ s.name }}</option>{% endfor %}</select></div>
   {% if role != 'decideur_strategique' %}
@@ -25,9 +25,9 @@
   {% endif %}
   <div class="col-6 col-md-2"><label class="form-label small" for="from">Du</label><input class="form-control" type="date" id="from" name="from" value="{{ filters.from }}"></div>
   <div class="col-6 col-md-2"><label class="form-label small" for="to">Au</label><input class="form-control" type="date" id="to" name="to" value="{{ filters.to }}"></div>
-  <div class="col-6 col-md-2"><label class="form-label small" for="sort">Tri</label><select class="form-select" id="sort" name="sort"><option value="">Plus récents</option><option value="relevance" {{ 'selected' if filters.sort == 'relevance' }}>Plus pertinents</option></select></div>
+  <div class="col-6 col-md-2"><label class="form-label small" for="sort">Tri</label><select class="form-select" id="sort" name="sort"><option value="">{{ "Titre d'abord" if filters.q else 'Plus récents' }}</option>{% if filters.q %}<option value="recent" {{ 'selected' if filters.sort == 'recent' }}>Plus récents</option>{% endif %}<option value="relevance" {{ 'selected' if filters.sort == 'relevance' }}>Plus pertinents</option></select></div>
   <div class="col-6 col-md-2 d-flex gap-2"><button class="btn btn-primary flex-fill">Filtrer</button>{% if filters %}<a class="btn btn-outline-secondary" href="{{ url_for('articles.list_articles') }}" aria-label="Effacer les filtres">✕</a>{% endif %}</div>
-</div></form>
+</div><p class="meta mt-2 mb-0" id="q-help">La plupart des articles sont en anglais : cherchez par exemple « fraud » plutôt que « fraude ».</p></form>
 
 <section class="panel">
 {% for a in page.items %}
