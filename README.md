@@ -6,6 +6,17 @@ Outil de veille technologique sur la **génération de données synthétiques et
 L'outil automatise les étapes de la veille : il collecte des publications, filtre ce qui est hors
 sujet, classe et résume le reste, puis diffuse des bulletins et des alertes.
 
+![Tableau de bord](docs/captures/02-tableau-de-bord.png)
+
+## Équipe
+
+- Benreskallah Younes
+- Mansour Mohamed Tahar
+- Laidli Bahaa Mohamed
+- Boussaid Louai
+- Taghi Zeyd
+- Kheirani Ayoub
+
 ## Installation
 
 Il faut Python 3.11 ou plus récent.
@@ -96,3 +107,4 @@ tests/                       tests unitaires et fonctionnels
 - `docs/guide-utilisateur.md` : mode d'emploi pour chaque rôle
 - `docs/analyse-besoins-et-choix.md` : besoins, choix technologiques et mesures
 - `docs/sources.md` : les 23 sources et leur évaluation
+- `docs/captures/` : captures d'écran de chaque page
