@@ -64,7 +64,7 @@ Ces comptes servent à la démonstration : changez-les avant toute mise en ligne
 |---|---|
 | `flask --app run collect` | Lance une collecte complète (environ une minute) |
 | `flask --app run classify` | Réanalyse tous les articles |
-| `python -m pytest` | Lance les 105 tests |
+| `python -m pytest` | Lance les 107 tests |
 | `python evaluation/evaluer.py -v` | Mesure la qualité du filtrage et liste les erreurs |
 
 La collecte se lance aussi seule toutes les heures tant que l'application tourne. Chaque source a son propre
@@ -78,6 +78,8 @@ délai : une heure pour les actualités, un jour pour la recherche, une semaine 
 | `COLLECT_EVERY` | Nombre d'heures entre deux collectes automatiques | 1 |
 | `SCHEDULER` | `0` désactive la collecte automatique | 1 |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` | Envoi réel des e-mails | aucun |
+| `BEHIND_PROXY` | `1` pour un site en ligne en HTTPS, derrière un proxy | 0 |
+| `NOTICE` | Message affiché en haut des pages | aucun |
 | `SECRET_KEY` | Clé de session | générée dans `instance/` |
 
 Sans `SMTP_HOST`, les e-mails sont écrits dans `data/outbox` (fichiers `.eml`, lisibles avec

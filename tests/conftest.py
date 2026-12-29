@@ -9,6 +9,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from app import create_app, db  # noqa: E402
 from app.cli import USERS, seed  # noqa: E402
+from app.routes.auth import _failures  # noqa: E402
 from app.models import Article, Source, now  # noqa: E402
 from app.services.text import title_key  # noqa: E402
 from config import TestConfig  # noqa: E402
@@ -28,6 +29,7 @@ def app(tmp_path):
         SQLALCHEMY_DATABASE_URI = f"sqlite:///{tmp_path / 'test.db'}"
         OUTBOX_DIR = str(tmp_path / "outbox")
 
+    _failures.clear()
     app = create_app(Config)
     app.test_client_class = Client
     with app.app_context():

@@ -14,6 +14,7 @@
 <a href="{{ url_for(endpoint) }}" {{ 'aria-current=page' if request.blueprint == endpoint.split('.')[0] }}>{{ ui.icon(icon) }}<span>{{ label }}{% if count %} <span class="badge">{{ count }}</span>{% endif %}</span></a>
 {% endmacro %}
 {% macro flashes() %}
+{% if config.NOTICE %}<div class="flash flash-info"><span>{{ config.NOTICE }}</span></div>{% endif %}
 {% for category, message in get_flashed_messages(with_categories=true) %}
 <div class="flash flash-{{ category }}" role="status">{% if message is mapping %}<span>{{ message.text }}</span>{% if message.undo %}<form method="post" action="{{ url_for('articles.review', article_id=message.undo) }}">{{ ui.csrf() }}<input type="hidden" name="back" value="{{ request.full_path }}"><button name="decision" value="{{ message.previous }}">Annuler</button></form>{% endif %}{% else %}<span>{{ message }}</span>{% endif %}
 <button type="button" data-do="close" aria-label="Fermer">{{ ui.icon('no') }}</button></div>

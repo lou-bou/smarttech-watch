@@ -28,6 +28,11 @@ class Config:
     SESSION_COOKIE_SAMESITE = "Lax"
     SESSION_COOKIE_HTTPONLY = True
 
+    # Site en ligne derrière un proxy HTTPS (par exemple un tunnel Cloudflare)
+    BEHIND_PROXY = os.environ.get("BEHIND_PROXY") == "1"
+    SESSION_COOKIE_SECURE = BEHIND_PROXY
+    NOTICE = os.environ.get("NOTICE")  # bandeau affiché en haut des pages
+
     # Un article dont le score de pertinence est sous ce seuil est masqué (hors sujet)
     RELEVANCE_THRESHOLD = 0.40
 

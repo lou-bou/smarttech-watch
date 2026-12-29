@@ -1,3 +1,5 @@
+import time
+from collections import defaultdict
 from urllib.parse import urlparse
 
 from flask import Blueprint, flash, redirect, render_template, request, url_for
@@ -7,6 +9,17 @@ from app import db
 from app.models import User
 
 auth = Blueprint("auth", __name__)
+
+
+MAX_FAILURES, WINDOW = 10, 600  # dix échecs en dix minutes, puis il faut attendre
+_failures = defaultdict(list)
+
+
+def _too_many_failures(address):
+    recent = [t for t in _failures.pop(address, []) if t > time.time() - WINDOW]
+    if recent:
+        _failures[address] = recent
+    return len(recent) >= MAX_FAILURES
 
 
 def safe_next(target):
@@ -21,10 +34,14 @@ def safe_next(target):
 def login():
     if current_user.is_authenticated:
         return redirect(url_for("main.dashboard"))
+    if request.method == "POST" and _too_many_failures(request.remote_addr):
+        flash("Trop d'essais. Réessayez dans dix minutes.", "danger")
+        return render_template("login.html"), 429
     if request.method == "POST":
         user = User.query.filter_by(username=request.form.get("username", "").strip()).first()
         if user and user.check_password(request.form.get("password", "")) and login_user(user):
             return redirect(safe_next(request.args.get("next")) or url_for("main.dashboard"))
+        _failures[request.remote_addr].append(time.time())
         flash("Nom d'utilisateur ou mot de passe incorrect, ou compte désactivé.", "danger")
     return render_template("login.html")
 

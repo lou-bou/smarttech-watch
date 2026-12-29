@@ -110,3 +110,19 @@ def test_requete_en_direct_sans_operateur(app, monkeypatch):
 @pytest.mark.parametrize("user", ["decideur", "admin"])
 def test_recherche_en_direct_reservee_a_l_equipe(login, user):
     assert login(user).get("/articles/live?q=gan").status_code == 403
+
+
+# Mise en ligne
+def test_connexions_ratees_limitees(app):
+    client = app.test_client()
+    data = {"username": "decideur", "password": "faux"}
+    assert [client.post("/login", data=data).status_code for _ in range(11)] == [200] * 10 + [429]
+    assert client.post("/login", data={**data, "password": "Dec123!"}).status_code == 429
+    other = {"REMOTE_ADDR": "203.0.113.9"}  # un autre visiteur n'est pas bloqué
+    assert client.post("/login", data={**data, "password": "Dec123!"}, environ_overrides=other).status_code == 302
+
+
+def test_bandeau_et_en_tetes(app):
+    app.config["NOTICE"] = "Copie d'essai"
+    page = app.test_client().get("/login")
+    assert "Copie d&#39;essai" in page.text and page.headers["X-Frame-Options"] == "DENY"

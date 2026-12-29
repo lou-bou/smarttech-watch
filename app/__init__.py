@@ -6,6 +6,7 @@ from flask_sqlalchemy import SQLAlchemy
 from flask_wtf.csrf import CSRFError, CSRFProtect
 from sqlalchemy import event
 from sqlalchemy.engine import Engine
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from config import Config
 
@@ -27,6 +28,9 @@ def _sqlite_pragmas(connection, _record):
 def create_app(config=Config):
     app = Flask(__name__)
     app.config.from_object(config)
+
+    if app.config["BEHIND_PROXY"]:  # l'adresse du visiteur est transmise par le proxy
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1)
 
     db.init_app(app)
     csrf.init_app(app)
@@ -97,6 +101,14 @@ def create_app(config=Config):
     def local(value, fmt="%d/%m/%Y à %H:%M"):
         """Les dates sont stockées en UTC ; l'affichage suit l'heure de la machine."""
         return value.replace(tzinfo=timezone.utc).astimezone().strftime(fmt) if value else "Jamais"
+
+    @app.after_request
+    def security_headers(response):
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Referrer-Policy"] = "same-origin"
+        response.headers["X-Robots-Tag"] = "noindex"
+        return response
 
     @app.errorhandler(403)
     def forbidden(_error):
